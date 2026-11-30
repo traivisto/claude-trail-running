@@ -137,8 +137,13 @@ them and check the cache/events-log: has this happened? Is it scheduled?
 
 ## Step 5: Apply red / yellow / green per area
 
-Use these defaults (skill can override if the program file specifies
-tighter/looser tolerances).
+Use these as **defaults** (the program file's own tolerances override them, and so
+does good judgement, see "Hard rules vs defaults" in `CLAUDE.md`). The goal is to judge
+whether the program is on track toward its stated goal, not to produce a mechanical
+score: a value close to a border (79 % vs. 80 %) is reported as "borderline" with the
+number, and you may round the verdict either way when the context supports it (a
+travel week, illness, a device change) and say why. Disruption/illness stays a hard
+signal; deviations there go only in the cautious direction.
 
 **Applicability rule — check this before scoring any row:** only score an
 area if the current phase's text in `training-program.md` actually states
@@ -173,6 +178,8 @@ omitted as not-applicable do not count against the verdict.
 ---
 
 ## Step 6: Output
+
+The template below is for a **full** health check. If the athlete asked a narrow question ("are there back-to-back weekends?", "how is strength going?"), answer that question with the relevant numbers and skip the template; offer the full check in one line. For a full check, add any finding that does not fit a row (e.g. "the program's volume target looks like a wish, not a capacity") below the Checks.
 
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

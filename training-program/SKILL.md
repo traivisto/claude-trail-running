@@ -58,6 +58,12 @@ Headings are free, except that the deload lines must match the format above and 
 4. Check: every goal has a measure, every number has a unit, no target is stated only in km, and any older km-based section or Current Position figure that still stands is marked superseded or restated in minutes.
 5. Log the decision as a MILESTONE in `events-log.md` and lasting decisions in `memory.md`.
 
+## Challenger step (create and review modes)
+
+Before presenting a new or revised program, write down the strongest case that the program is wrong: which assumption would break it (capacity, age/recovery, travel, race choice, test design)? What would a different coach do instead? Include the one or two most credible alternatives in the summary of changes; they are options for the athlete, not decisions.
+
+**Periodic "what if" review:** about every 6 weeks, and at each checkpoint, ask explicitly: if I started the program from scratch today with the current data, would I build the same thing? What have we stopped questioning? Record real insights as `[idea]` entries in the backlog (with the athlete's consent) or as a program change proposal.
+
 ## Step 5: Review mode
 
 Compare plan vs delivery with numbers: run `python3 scripts/program_health.py 12`, read the events log, list quality sessions, strength dates, tests done vs planned. Ask: are the goals still sensible given capacity? Are the tests answering a question that will change a decision? Is the volume target a capacity or a wish? Present findings with the numbers first (CLAUDE.md load rule), then options; the athlete decides. Never revise silently.
