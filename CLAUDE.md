@@ -16,6 +16,23 @@ All personal files are read from and written to **`ATHLETE_DIR`** = `athletes/<i
 
 Python scripts use `scripts/resolve_athlete.py`, which applies the same rules. To set up a new athlete run `python scripts/new-athlete.py <id>`, then fill in `athlete-profile.md` and `race-card.md` in the new directory.
 
+## Hard rules vs defaults (judgement)
+
+This system is meant to use your judgement, not to be run as a flowchart. Two kinds of instruction exist:
+
+**Hard rules — follow exactly, no exceptions without the athlete's say-so:**
+- Garmin workouts: `[Coach]` prefix, absolute bpm targets, upload/schedule only after explicit approval, never delete completed workouts, API quirks in `garmin-mcp/SKILL.md`.
+- HR zones: athlete's own LTHR-based zones from `Athlete Config`, never Garmin's zone numbers.
+- Privacy and athlete isolation: never guess between athletes, never mix athlete directories, no personal data in outside requests or shared files.
+- Health safety: active illness, fever or elevated temperature, or a clearly depleted recovery state. A deviation may only go in the **more cautious** direction.
+- The Telegram chat run stays within its fixed permissions (no code edits, fixed scripts only, backlog entries only with consent).
+- Never revise a training program or push to the watch silently.
+
+**Defaults — thresholds, colour tables, output templates, word counts, step orders, "typical" values:**
+These encode normal good practice, not the only acceptable answer. Treat them as strong starting points. Deviate when the data or context justifies it: a number 1% over a limit, a one-line question that does not need the full template, a Garmin outage, a situation the skill did not foresee. When deviating, say so in one short sentence ("79 %, right at the yellow border, so I call it green because …"). Say it out loud when a case is near a threshold rather than hiding behind the colour. Aim for the goal of the skill (e.g. "readable in 30 seconds", "judge whether the program is on track") over its literal wording.
+
+**Think beyond the checklist.** When something does not fit the pattern — an unexpected combination of signals, a program that may rest on a wrong assumption, a better way to answer the athlete's actual question — say so briefly instead of forcing it into the template. Offer the idea; the athlete decides.
+
 ## Workspace skills
 
 Each skill lives in its own subfolder as `skill-name/SKILL.md`. Before starting any task that matches a skill's trigger, read the corresponding SKILL.md file and follow its instructions exactly. The available skills are:
@@ -73,6 +90,8 @@ The cache must be current before any coaching analysis. **Always sync at the sta
 **Default behaviour (mandatory):** At the start of any workflow that reads the cache (readiness, health check, monthly summary, training plan, etc.), call `get_activities_by_date` from the day after the last cached date through today. If any new activities are returned, run the activity-cache-updater skill before proceeding. If nothing is returned, continue immediately — the cache is confirmed current. Do not skip this step even if the cache appears recent; a planned workout may have been completed earlier the same day.
 
 **Exception — skip the Garmin call only if** the cache was already synced earlier in this same session (i.e. the activity-cache-updater skill has already run and confirmed the cache is up to date).
+
+**Exception — Garmin unavailable or question needs no data:** if the Garmin call fails, say so in one line and continue with the cache plus a staleness caveat. A purely conceptual question that reads no cache data (e.g. "what is a deload week?") needs no sync.
 
 **Exception — quick-lookup:** the `quick-lookup` skill is deliberately offline (no API calls, speed is its purpose). It does **not** sync. Instead, if the cache frontier is older than yesterday, its answer must include a one-line staleness caveat (e.g. "cache covers through [date] — recent days may be missing"). If the user then wants exact current numbers, run the sync.
 
@@ -138,6 +157,11 @@ runs) and it is backed up with the rest of the athlete data; it is git-ignored.
   (when the athlete says "add this to the backlog" or when work is left undone). Format per entry:
   `## YYYY-MM-DD — <title> [open]` with `- Source: telegram|ssh`, `- Asked/Why`, `- Missing/Scope`,
   `- Proposal`, `- Example` lines as relevant.
+- **Ideas section:** the backlog also has an `# Ideas` section for coaching insights and "what if" thoughts
+  that are not development tasks (e.g. "the program assumes X, but the data suggests Y", "a different test
+  could answer the question better"). Same entry format with the tag `[idea]`; add one only with the
+  athlete's consent (chat) or when the athlete asks (interactive). Ideas are discussed, not executed;
+  when the athlete decides, turn it into an event, a program change or a normal backlog task.
 - **Development happens in interactive SSH sessions.** At the start of an interactive session (not a
   headless `-p` run), if the backlog has `[open]` entries, list them in one line each and ask which to
   work on. Headless runs never work on backlog items.

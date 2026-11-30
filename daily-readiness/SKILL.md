@@ -104,7 +104,7 @@ Call these tools simultaneously, and also read both local files:
    - Extracts: `readiness.score`, `readiness.contributors.body_temperature`, `readiness.temperature_deviation`, `readiness.temperature_trend_deviation`, `sleep.score`
    - If the call failed in Step 0a, skip Oura fields in the output card.
 
-7. **Read `ATHLETE_DIR/activity-cache.csv` using the Read tool** — recent training history. Read only the tail (e.g., last ~50 rows) by using a large `offset` — this gives 14+ days of context at low token cost. Never read this file via bash (`cat`/`tail`/`head`) because the Cowork mount may be stale.
+7. **Read the tail of `ATHLETE_DIR/activity-cache.csv`** — recent training history. About the last 50 rows (a large `offset` with the Read tool, or `tail`) gives 14+ days of context at low token cost. (On the NAS bash and Read see the same files; the Cowork-staleness caveat in CLAUDE.md is legacy.)
 8. **Read `ATHLETE_DIR/events-log.md`** — illness, travel, and other disruptions
 9. **Read `ATHLETE_DIR/current-plan.md`** — extract the entry for today's date to show what session is planned. If the file is missing or today's date is not within the plan period, skip silently.
 
@@ -170,6 +170,8 @@ If the cache contains `rpe` and/or `feel` columns (Garmin's post-activity subjec
 
 ## Step 5: Evaluate all readiness signals
 
+The bands below are **defaults** (see "Hard rules vs defaults" in `CLAUDE.md`). Use them to orient, not as a scoring machine: a value 1 bpm or 1 ms over a line is not a different physiology. Weigh the whole picture, name signals that sit close to a border, and note when you deviate from a band and why. The illness/temperature signals in Step 3 and Step 6 stay hard safety rules; any deviation there goes only in the more cautious direction.
+
 ### Body temperature (Oura)
 See Step 3 thresholds. Temperature is especially valuable during and after illness — treat it as a primary signal when elevated.
 
@@ -177,7 +179,7 @@ See Step 3 thresholds. Temperature is especially valuable during and after illne
 Read `hrv_baseline_ms_range` from the Athlete Config block in `athlete-profile.md`. Let the low and high of that range be `H_low` and `H_high`. Interpret:
 - > `H_high` → above baseline (positive signal)
 - `H_low`–`H_high` → within normal range
-- < `H_low` (by up to ~10%) → below baseline (caution signal)
+- `H_low` × 0.85 to `H_low` → below baseline (caution signal; the closer to `H_low`, the smaller the signal)
 - < `H_low` × 0.85 → significantly suppressed (flag)
 
 *If a recent illness or elevated temperature explains suppressed HRV, note this — don't conflate illness-HRV with training fatigue.*
@@ -223,22 +225,30 @@ Combine all signals into one of three overall states:
 - 🟡 **Moderate** — Mixed signals. OK to train but adjust intensity down or shorten.
 - 🔴 **Low** — Clear recovery deficit. Recommend rest or very easy movement only.
 
-Use the worst signal as the anchor. A single very bad signal (Body Battery < 25, temperature > 1.5°C, HRV < `H_low` × 0.85) is enough to pull the verdict to 🔴 Low even if other signals look OK.
+Start from the worst signal and ask whether the rest of the picture corroborates it. Two groups of signals:
+- **Safety signals** (temperature > 1.5°C, active illness): always 🔴.
+- **Other very bad signals** (Body Battery < 25, HRV < `H_low` × 0.85): normally 🔴, but one such reading may stay at 🟡 when sleep, RHR, load and the other scores are good (e.g. one low HRV night, a freshly replaced device); say so (see the Load and rest reasoning rule: small signals stay small). HRV between `H_low` × 0.85 and `H_low` is a caution signal, not grounds for 🔴.
+
+The verdict describes readiness; say separately in the recommendation whether today's planned session fits it (a 🟡 can still allow the planned session with a stated adjustment or a go/no-go check).
 
 **Illness context overrides:** If there's an active or very recent SICK entry, or temperature deviation > 0.5°C, the verdict should lean at least 🟡 Moderate even if other biometric numbers look OK. If biometrics are also poor, go 🔴 Low regardless of Garmin's score.
+
+**Temperature in the middle range:** the deviation in °C is the primary temperature signal; Oura's contributor score is secondary and does not override it. 0.5–1.0°C → 🟡 (no hard session). 1.0–1.5°C → 🟡 at minimum, and 🔴 when something about the **current state** corroborates it (symptoms mentioned, a fresh event in the log, poor HRV/RHR/sleep). An illness already CLEARED more than a few days ago, or a change of watch (the ring's temperature is independent of the Garmin device), does not count as corroboration. > 1.5°C → 🔴. In this range say which way you leaned and why.
+
+**Athlete-agreed go/no-go criteria:** if today's entry in `current-plan.md` (or the program) states its own go/no-go criteria (e.g. "night HRV ≥ 33, RHR ≤ 57"), they are agreed with the athlete: check them explicitly and report the result. You may deviate from them only with a stated reason, and only toward the more cautious option unless the athlete has said otherwise; a miss normally means the planned hard session is swapped for an easy one.
 
 ---
 
 ## Step 7: Output the readiness card
 
-Keep this tight — 200–350 words max. The athlete reads this in 30 seconds.
+Keep this tight: the athlete should be able to read it in about 30 seconds (usually 200–350 words). The layout below is the default; drop lines that add nothing, and add a line when something unusual deserves it. A simple follow-up question needs no full card.
 
 ```
 ## Readiness: [🟢 Ready / 🟡 Moderate / 🔴 Low]
 
 **Recovery signals (last night)**
 - Sleep: Xh Xm | Score: X | HRV: X ms ([above/within/below] baseline) | RHR: X bpm
-- Body Battery: X → X (charged overnight by X points)
+- Body Battery: charged +X overnight, level [HIGH/MODERATE/LOW] (add the morning/current numeric value only if the data gives it)
 - Stress: [low/moderate/high if available]
 - Garmin Readiness: X/100 | Training Status: [label]
 - Oura Readiness: X/100 | Body temp: [+X.X°C / normal] *(omit if Oura unavailable)*

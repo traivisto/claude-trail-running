@@ -168,6 +168,8 @@ Use this structure:
 
 ## Step 6: Present for approval
 
+**Challenger check (before showing the draft, one or two lines in your reasoning or in the plan Context):** what is the best argument against this plan? Is the week hard or easy for the wrong reason (habit, template, fear)? Is something different clearly better given the numbers (e.g. swapping the quality session, an extra rest day, moving the long run)? If the best alternative is close, mention it to the athlete in one sentence; if it is clearly better, change the plan.
+
 Show the plan and explicitly wait for approval. Say something like:
 
 > "Here is your plan [dates]. Review it — any changes, or shall I push it to Garmin?"
