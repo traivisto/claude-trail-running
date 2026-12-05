@@ -30,6 +30,8 @@ Read `ATHLETE_DIR/activity-cache.csv` and filter for:
 
 Read `ATHLETE_DIR/aerobic-efficiency-splits.csv` and collect all unique `activity_id` values already present.
 
+Also qualifying, **regardless of modality, hill flag and distance**: activities whose `name` contains "Vakioreittitesti" or "tehokkuustesti" (case-insensitive). These are the standard-route aerobic efficiency tests (often recorded as trail running); their splits feed `scripts/route_test.py` (climb-part analysis), not the dashboard chart.
+
 Subtract: qualifying activities whose `activity_id` is NOT in the splits cache are the **targets**.
 
 Report: "Found N qualifying activities. M already cached. Fetching splits for K new ones."
