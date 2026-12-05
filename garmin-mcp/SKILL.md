@@ -294,7 +294,7 @@ Returns workouts scheduled to the calendar. Check the `completed` field before d
 ```
 params: { workout_id: 12345 }
 ```
-⚠️ **Never delete a workout with `completed = true`.** It is training history.
+⚠️ **Do not delete a calendar entry with `completed = true`** (it carries the "done" marker). Deleting an old workout *template* from the library is fine: the performed activity is a separate record and is not affected (tested 5.12.2026 — activity data, name, load and RPE stayed intact). Keep templates scheduled today or later; never delete workouts without the `[Coach]` prefix. `delete_workouts` (batch, `confirm=true`) is the fast way to clean up; `get_workouts` lists the library.
 
 ---
 

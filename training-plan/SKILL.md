@@ -203,7 +203,9 @@ Before uploading any new workout, remove stale coach-created workouts that would
    - **`completed = true`** → the athlete has already run this session. **Never delete it.** Skip silently.
 4. This step silently covers both formally planned workouts and ad-hoc ones (like individually scheduled sessions added outside a training plan).
 
-**Safety rule (non-negotiable):** A completed workout is a training record. It must never be deleted by this skill under any circumstances, even if a newer plan covers the same date.
+**Safety rule:** A calendar entry with `completed = true` stays untouched in this step, even if a newer plan covers the same date.
+
+5. **Library cleanup (decided 5.12.2026).** The workout *library* (`get_workouts`) is only a set of templates; the performed activity is a separate record and survives deleting its template (tested 5.12.2026: activity data, name, load and RPE intact). So old `[Coach]` templates that are not scheduled in the future may be deleted as housekeeping when a plan is replaced (`delete_workouts`, in batches). Keep templates scheduled today or later, and never touch workouts without the `[Coach]` prefix.
 
 ---
 

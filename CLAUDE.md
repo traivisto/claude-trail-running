@@ -21,7 +21,7 @@ Python scripts use `scripts/resolve_athlete.py`, which applies the same rules. T
 This system is meant to use your judgement, not to be run as a flowchart. Two kinds of instruction exist:
 
 **Hard rules — follow exactly, no exceptions without the athlete's say-so:**
-- Garmin workouts: `[Coach]` prefix, absolute bpm targets, upload/schedule only after explicit approval, never delete completed workouts, API quirks in `garmin-mcp/SKILL.md`.
+- Garmin workouts: `[Coach]` prefix, absolute bpm targets, upload/schedule only after explicit approval, never delete completed calendar entries or non-`[Coach]` workouts (old `[Coach]` library templates are cleaned up when a plan is replaced, see `training-plan` Step 7a), API quirks in `garmin-mcp/SKILL.md`.
 - HR zones: athlete's own LTHR-based zones from `Athlete Config`, never Garmin's zone numbers.
 - Privacy and athlete isolation: never guess between athletes, never mix athlete directories, no personal data in outside requests or shared files.
 - Health safety: active illness, fever or elevated temperature, or a clearly depleted recovery state. A deviation may only go in the **more cautious** direction.
