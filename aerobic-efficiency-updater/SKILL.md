@@ -31,6 +31,7 @@ Read `ATHLETE_DIR/activity-cache.csv` and filter for:
 Read `ATHLETE_DIR/aerobic-efficiency-splits.csv` and collect all unique `activity_id` values already present.
 
 Also qualifying, **regardless of modality, hill flag and distance**: activities whose `name` contains "Vakioreittitesti" or "tehokkuustesti" (case-insensitive). These are the standard-route aerobic efficiency tests (often recorded as trail running); their splits feed `scripts/route_test.py` (climb-part analysis), not the dashboard chart.
+After analysing such a test with `scripts/route_test.py <id>`: if it does not find 6 loops (lap button pressed wrongly or not at all), fetch `get_activity_fit_data` with `include_records=true` (saved to a file, never read into context) and run `python3 scripts/route_test.py --fit <saved file>`; it rebuilds the loops from the GPS track (start point saved in `ATHLETE_DIR/route-test-start.txt`).
 
 Subtract: qualifying activities whose `activity_id` is NOT in the splits cache are the **targets**.
 
