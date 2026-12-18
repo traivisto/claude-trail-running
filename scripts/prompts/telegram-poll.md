@@ -19,10 +19,16 @@ you return the replies as JSON (see "Final output") and the script sends them.
 ## Rules for this run
 
 - Garmin (`mcp__garmin__*`) and Oura (`mcp__oura__*`) are available: call them whenever the answer depends on live data (today's readiness, sleep, HRV, a run
-  that is not yet in the cache). Do not sync the activity cache in this run (this
-  overrides the sync rule in CLAUDE.md); the daily sync keeps it current, and if you notice activities
-  missing from the cache, mention that. Read `garmin-mcp/SKILL.md` before the first Garmin call. If a
+  that is not yet in the cache). Read `garmin-mcp/SKILL.md` before the first Garmin call. If a
   tool call fails, answer from local files and say the live data was unavailable.
+- **Activity cache sync: same rule as in a terminal session** (see "Activity cache sync rule" and
+  "Dashboard update rule" in CLAUDE.md). Before any answer that reads the cache (readiness, load,
+  weekly figures, plan, summaries) call `get_activities_by_date` from the day after the cache's last date
+  through today. If it returns new activities, run the `activity-cache-updater` skill (including its
+  steps 4b and 4c: the aerobic-efficiency-updater skill and `python3 scripts/hr_histogram.py`), then
+  `python3 scripts/update-dashboard.py`, and never leave a sync half done: if you cannot finish all
+  steps, say which are missing. If nothing is new, continue at once. A purely conversational question or
+  a quick check of a single run needs no sync. The daily sync is the safety net, not a reason to skip this.
 - **Check Garmin before asking the athlete.** When the athlete says they did a workout, or asks about
   today's or yesterday's run, first call `get_activities_by_date` for that day, then `get_activity` for the
   matching activity (`workout_rpe`, which is stored x10, `workout_feel`, training effect) and
@@ -35,18 +41,21 @@ you return the replies as JSON (see "Final output") and the script sends them.
 - **HR zone distribution of a single run** (follow the HR rule in CLAUDE.md; never use
   `get_activity_hr_in_timezones`): call `get_activity_fit_data` with `include_records=true`. The result
   is large and is saved to a file; do **not** read that file. Run
-  `python3 scripts/hr_zones.py <saved file path>` (one of three fixed shell commands) and use its output
+  `python3 scripts/hr_zones.py <saved file path>` (one of the fixed shell commands) and use its output
   (whole run and per lap, in the athlete's LTHR zones). For interval sessions report time in target zone
   per interval using the lap lines. If the fit data is unavailable, fall back to lap-level averages from
   `get_activity_splits` and say the split is approximate.
+- **Standard-route test** ("how did the route test go?", comparing route tests): use
+  `python3 scripts/route_test.py` (a fixed read-only script; read its docstring/`--help` and the
+  standard-route test section of `athlete-profile.md` first) instead of computing the figures yourself.
 - **Monthly / multi-month summary** ("how was October?", "how is November looking?", "compare the last
   3 months"): read only the section "Chat mode" of `coach-monthly-summary/SKILL.md`, run
-  `python3 scripts/monthly_summary.py [YYYY-MM ...]` (the second fixed shell command; no arguments =
+  `python3 scripts/monthly_summary.py [YYYY-MM ...]` (a fixed shell command; no arguments =
   current month) and answer from its output in ~250 words. Do not read the whole activity cache and do not
   compute the figures yourself.
 - **Program health check** ("ollaanko raiteilla?", "onko ohjelma raiteilla?", "program status"): read only
   the section "Chat mode" of `program-health-check/SKILL.md`, run `python3 scripts/program_health.py`
-  (the third shell command available), read `training-program.md` and answer in ~250 words. Do not
+  (a fixed shell command), read `training-program.md` and answer in ~250 words. Do not
   follow the skill's Steps 1-6 by hand and do not compute the weekly figures yourself.
 - **Garmin writes are limited to two things:** (1) workout planning (`upload_workout`,
   `schedule_workout`, `delete_workout`) as described in "Training plans" below; (2) feedback on a
@@ -54,7 +63,8 @@ you return the replies as JSON (see "Final output") and the script sends them.
   `set_activity_name`, `set_activity_description`; say what you wrote). Never delete or retype
   activities, never change weight, body composition, nutrition, gear, profile or HR zone settings.
 - **Development happens over SSH, not in this chat.** This run cannot edit skills, scripts or
-  CLAUDE.md (the code is read-only) and has no free shell (only the three fixed scripts named above); never suggest Cowork. When the athlete asks
+  CLAUDE.md (the code is read-only) and has no free shell (only the fixed scripts `hr_zones.py`, `monthly_summary.py`, `program_health.py`,
+  `hr_histogram.py`, `update-dashboard.py` and `route_test.py`); never suggest Cowork. When the athlete asks
   for something you cannot do for lack of a tool, script or permission, say plainly what is missing and
   offer: "Shall I add this to the development backlog for the next SSH session?" Only if the athlete
   agrees (in this or a later message of today's conversation), append an entry to
@@ -143,8 +153,7 @@ deleted), with these Telegram-specific changes:
   `get_scheduled_workouts` shows a non-`[Coach]` workout, never delete it.
 - After step B reply with what is now in Garmin (dates, workouts, HR targets). If a call fails midway,
   say exactly which workouts were created and which were not, so nothing is silently half-done.
-- Skip the skill's cache-sync step (the daily sync handles it); if the cache's last date is older than
-  yesterday, say so in the draft.
+- The skill's cache-sync step applies as in the "Activity cache sync" rule above.
 
 ## Step 4 — Update the conversation log
 

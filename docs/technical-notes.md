@@ -20,15 +20,22 @@ trigger phrases so skills fire in either language.
   replies → only then advance the offset. A failed run is retried; after 3 failures the athlete gets a
   fixed error text and the messages are dropped.
 - State (default, per athlete): offset in `<athlete>/telegram-last-update.txt` (plain integer), same-day
-  conversation memory in `<athlete>/telegram-conversation-log.md` (reset daily). In the **test phase** the
-  env file points both to `telegram-test-offset.txt` / `telegram-test-conversation-log.md` and uses a
-  separate test bot, so the production offset and log stay untouched until cutover
-  (`deploy/nas/README.md`, "Phase C").
+  conversation memory in `<athlete>/telegram-conversation-log.md` (reset daily; one day is enough, a
+  terminal session starts fresh too). The env file points both to `telegram-test-offset.txt` /
+  `telegram-test-conversation-log.md`: the former test bot **is now the production bot** (decided
+  2026-12-18, no cutover), so those files are the live state.
+- Telegram is the athlete's primary channel; the chat run aims at terminal-level quality: it reads the whole
+  events log, checks Garmin before asking about a run, syncs the cache like any session (Activity cache
+  sync rule), reads skills in full, and answers at the length the question needs (long replies are split
+  into several messages in `telegram_poll.py`). Chat and daily sync serialise on
+  `<athlete>/.cache-sync.lock` (`flock`).
 - The chat run is deliberately limited (`ALLOWED_TOOLS` in the script): read-only Garmin tools, a few
   reversible Garmin writes (`[Coach]` workouts behind a two-step approval; RPE/feel/name/description of an
   activity), Oura, file tools, and **no free shell** — only the fixed scripts `scripts/hr_zones.py` (HR
-  zones of one run), `scripts/monthly_summary.py` (monthly summary from the cache) and
-  `scripts/program_health.py` (weekly aggregates for the program health check). The code is
+  zones of one run), `scripts/monthly_summary.py` (monthly summary from the cache),
+  `scripts/program_health.py` (weekly aggregates for the program health check), `scripts/route_test.py`
+  (standard-route test, read-only) and, for the cache sync, `scripts/hr_histogram.py` and
+  `scripts/update-dashboard.py`. The code is
   read-only for chat runs, so improvement ideas go to `<athlete>/coach-backlog.md` (after the athlete
   agrees) and are worked on in SSH sessions.
 - No health monitoring by design: Docker restarts a crash, a hang is noticed by hand (SSH; see

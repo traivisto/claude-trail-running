@@ -25,7 +25,7 @@ This system is meant to use your judgement, not to be run as a flowchart. Two ki
 - HR zones: athlete's own LTHR-based zones from `Athlete Config`, never Garmin's zone numbers.
 - Privacy and athlete isolation: never guess between athletes, never mix athlete directories, no personal data in outside requests or shared files.
 - Health safety: active illness, fever or elevated temperature, or a clearly depleted recovery state. A deviation may only go in the **more cautious** direction.
-- The Telegram chat run stays within its fixed permissions (no code edits, fixed scripts only, backlog entries only with consent).
+- The Telegram chat run stays within its fixed permissions (no code edits, fixed scripts only (see `ALLOWED_TOOLS` in `scripts/telegram_poll.py`), backlog entries only with consent).
 - Never revise a training program or push to the watch silently.
 
 **Defaults — thresholds, colour tables, output templates, word counts, step orders, "typical" values:**
@@ -128,13 +128,13 @@ Oura data is fetched live via the `mcp__oura__` MCP tools (daveremy/oura-mcp, to
 
 ## Optional: Telegram remote interface
 A Telegram bot is the remote interface: the athlete sends coaching questions and status updates from the
-phone and gets short replies. It runs on the NAS as the always-on `coach-telegram` container
+phone and gets replies sized to the question (terminal-level quality is the goal). It runs on the NAS as the always-on `coach-telegram` container
 (`scripts/telegram_poll.py --loop`, prompt `scripts/prompts/telegram-poll.md`), configured in
 `deploy/nas/` (bot token and chat id in `secrets/telegram.env` there, never in the repo). The old Cowork
 plugin / hourly scheduled task is retired. If no bot is configured, skip all Telegram steps silently. State
 is in `ATHLETE_DIR/telegram-last-update.txt` (offset) and `ATHLETE_DIR/telegram-conversation-log.md`
-(same-day memory); a test bot uses `telegram-test-*` files. The chat run has no free shell, only the fixed
-scripts `scripts/hr_zones.py`, `scripts/monthly_summary.py` and `scripts/program_health.py`, and cannot edit code; improvement ideas
+(same-day memory). The live bot's state files are `telegram-test-*` (the former test bot became the production bot; no cutover planned). The chat run has no free shell, only the fixed
+scripts listed in `ALLOWED_TOOLS` (`hr_zones.py`, `monthly_summary.py`, `program_health.py`, `route_test.py`, `hr_histogram.py`, `update-dashboard.py`), and cannot edit code; improvement ideas
 go to the development backlog (below). Design and
 operations: `docs/technical-notes.md` (Telegram, NAS runtime) and `deploy/nas/README.md`; athlete-specific
 setup in `ATHLETE_DIR/memory.md`.

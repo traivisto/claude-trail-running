@@ -34,6 +34,7 @@ Configuration (environment; see deploy/nas/telegram.env.example):
 
 Only one poller may use a bot token at a time (Telegram would answer 409 to the other); a lock file
 also keeps a second local instance from running next to a loop. Pure stdlib.
+Replies longer than Telegram's 4000-character limit are split into several messages.
 Changes to this file need a restart of the loop container; edits to the prompt file apply immediately.
 """
 
@@ -90,11 +91,15 @@ GARMIN_WRITE_TOOLS = ",".join("mcp__garmin__" + t for t in (
     "set_perceived_effort", "set_activity_feel", "set_activity_name", "set_activity_description"))
 ALLOWED_TOOLS = os.environ.get(
     "TELEGRAM_ALLOWED_TOOLS",
-    # The only Bash allowed are three fixed read-only scripts (no free shell): the HR-zone analysis, the
-    # monthly summary and the program-health aggregates from the activity cache.
+    # The only Bash allowed are fixed scripts (no free shell): three read-only analyses (HR zones of a
+    # run, monthly summary, program-health aggregates), the standard-route test analysis, and the two
+    # that the cache sync needs (HR histograms -> hr-histograms.csv, dashboard rebuild -> HTML).
     f"Read,Glob,Grep,Edit,Write,Bash(python3 scripts/hr_zones.py:*),"
     f"Bash(python3 scripts/monthly_summary.py:*),"
     f"Bash(python3 scripts/program_health.py:*),"
+    f"Bash(python3 scripts/route_test.py:*),"
+    f"Bash(python3 scripts/hr_histogram.py:*),"
+    f"Bash(python3 scripts/update-dashboard.py:*),"
     f"{GARMIN_READ_TOOLS},{GARMIN_WRITE_TOOLS},mcp__oura")
 MAX_TURNS = os.environ.get("TELEGRAM_MAX_TURNS", "60")  # a week of workouts is ~25 tool calls
 MCP_CONFIG = os.environ.get("COACH_MCP_CONFIG", "/etc/coach/mcp.json")
@@ -168,14 +173,33 @@ def build_prompt(athlete: Path, convlog: Path, msgs: list) -> str:
     return text
 
 
-def run_claude(prompt: str) -> str:
+def split_message(text: str, limit: int = 4000) -> list:
+    """Split a long reply into Telegram-sized parts, preferring paragraph, then line, then space breaks."""
+    text = text.strip()
+    parts = []
+    while len(text) > limit:
+        cut = max(text.rfind(sep, 0, limit) for sep in ("\n\n", "\n", " "))
+        if cut < limit // 2:
+            cut = limit
+        parts.append(text[:cut].rstrip())
+        text = text[cut:].lstrip()
+    if text:
+        parts.append(text)
+    return parts
+
+
+def run_claude(prompt: str, athlete: Path) -> str:
     cmd = [os.environ.get("CLAUDE_BIN", "claude"), "-p", prompt,
            "--allowedTools", ALLOWED_TOOLS, "--max-turns", MAX_TURNS]
     if Path(MCP_CONFIG).exists():
         cmd += ["--mcp-config", MCP_CONFIG]
     # stdin=DEVNULL: otherwise `claude -p` waits ~3 s for piped input before proceeding
-    r = subprocess.run(cmd, cwd=WORKSPACE, capture_output=True, text=True, timeout=900,
-                       stdin=subprocess.DEVNULL)
+    # The run may sync the activity cache; the daily sync takes the same lock (run-daily-sync.sh), so the
+    # two never write the cache/histograms/dashboard at the same time. Waits up to the run timeout.
+    with open(athlete / ".cache-sync.lock", "w") as sync_lock:
+        fcntl.flock(sync_lock, fcntl.LOCK_EX)
+        r = subprocess.run(cmd, cwd=WORKSPACE, capture_output=True, text=True, timeout=900,
+                           stdin=subprocess.DEVNULL)
     if r.returncode != 0:
         raise RuntimeError(f"claude exited {r.returncode}: {r.stderr.strip()[:300]}")
     return r.stdout
@@ -223,7 +247,7 @@ def poll_once(token: str, allowed: int, athlete: Path, offset_file: Path, convlo
 
     log(f"{len(msgs)} new message(s); calling claude")
     try:
-        replies = parse_replies(run_claude(build_prompt(athlete, convlog, msgs)), len(msgs))
+        replies = parse_replies(run_claude(build_prompt(athlete, convlog, msgs), athlete), len(msgs))
     except Exception as e:  # noqa: BLE001 - any failure must leave the offset untouched
         fails = read_int(fail_file) + 1
         fail_file.write_text(str(fails))
@@ -237,7 +261,8 @@ def poll_once(token: str, allowed: int, athlete: Path, offset_file: Path, convlo
         return 1
 
     for text in replies:
-        tg(token, "sendMessage", {"chat_id": allowed, "text": text[:4000]})
+        for part in split_message(text):
+            tg(token, "sendMessage", {"chat_id": allowed, "text": part})
     write_int(offset_file, max_id)
     fail_file.unlink(missing_ok=True)
     log(f"replied to {len(msgs)} message(s); offset -> {max_id}")

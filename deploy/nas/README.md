@@ -112,7 +112,7 @@ and an idle loop writes nothing to disk. The old hourly Cowork/Task Scheduler po
 poller may use a bot token**, so switch the old poll task off when the service takes over a token.
 (`python3 scripts/telegram_poll.py` without `--loop` does a single poll for manual tests.)
 
-**Test phase (separate test bot, production untouched):**
+**Setup (the first bot set up this way, a former test bot, is now the production bot; keep its `telegram-test-*` state files, no cutover needed):**
 
 1. In Telegram, @BotFather → `/newbot` → note the token. Send the new bot a message ("hello").
 2. Create `secrets/telegram.env` from `telegram.env.example` (test token, your chat id, and the two
@@ -123,7 +123,7 @@ poller may use a bot token**, so switch the old poll task off when the service t
 4. Check `athletes/<id>/telegram-test-conversation-log.md`, `logs/telegram-poll.log` and
    `sudo docker compose logs --tail 50 coach-telegram`.
 
-**Cutover to the production bot:** stop the old poller (Cowork scheduled task) first, put the production bot
+**Optional cutover to a different bot/state files (not planned):** stop the old poller (Cowork scheduled task) first, put the production bot
 token in `secrets/telegram.env`, delete the two `TELEGRAM_*_FILE` lines (the defaults are
 `<athlete>/telegram-last-update.txt` and `<athlete>/telegram-conversation-log.md`, which carry the
 production offset and conversation memory), then
@@ -132,8 +132,11 @@ production offset and conversation memory), then
 After changing `scripts/telegram_poll.py` the container must be restarted
 (`sudo docker compose restart coach-telegram`; `update-coach.sh` does it). Prompt-only changes apply on the
 next message. What the chat run may call is set in `ALLOWED_TOOLS` in `scripts/telegram_poll.py`: read-only
-Garmin tools, a few reversible Garmin writes, Oura, file tools and three fixed scripts
-(`scripts/hr_zones.py`, `scripts/monthly_summary.py`, `scripts/program_health.py`) — there is no free shell.
+Garmin tools, a few reversible Garmin writes, Oura, file tools and six fixed scripts
+(`scripts/hr_zones.py`, `scripts/monthly_summary.py`, `scripts/program_health.py`, `scripts/route_test.py`,
+`scripts/hr_histogram.py`, `scripts/update-dashboard.py`) — there is no free shell. The chat run also does
+the cache sync; it and `run-daily-sync.sh` take `athletes/<id>/.cache-sync.lock` (`flock`) so they never
+write the cache at the same time.
 
 ## Scheduling (DSM Task Scheduler, user root)
 

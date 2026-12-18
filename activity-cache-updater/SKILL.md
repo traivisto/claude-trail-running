@@ -129,6 +129,14 @@ remain instead of fetching them all in one sync. Swimming, strength, cycling and
 
 ---
 
+## Chat mode (Telegram)
+
+The Telegram chat run follows the same sync rule and all steps above (including 4b and 4c and the dashboard
+update); the shell commands it may use are `scripts/hr_histogram.py` and `scripts/update-dashboard.py`.
+Never stop half way (cache rows without histograms/dashboard are not picked up as new by the daily sync's
+frontier check, which is why the daily sync also runs `hr_histogram.py missing`). Chat and daily sync
+share `ATHLETE_DIR/.cache-sync.lock`.
+
 ## Step 5: Report
 
 Tell the user:
