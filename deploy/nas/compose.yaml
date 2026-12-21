@@ -74,3 +74,19 @@ services:
       - ./athletes:/workspace/athletes
       - ./home:/home/coach
       - ./logs:/var/log/coach
+
+  # Read-only web view of the dashboard (training-dashboard.html only, nothing else from the athlete
+  # directory). Reach it over Tailscale: http://<nas-tailscale-name>:8088/
+  # Start:  docker compose up -d coach-dashboard
+  coach-dashboard:
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    user: "1031:100"
+    restart: unless-stopped
+    ports:
+      - "8088:8080"
+    volumes:
+      - ./app/deploy/nas/nginx-dashboard.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./athletes/${COACH_ATHLETE_ID:?set COACH_ATHLETE_ID in ./.env}:/data:ro
+    mem_limit: 128m
+    security_opt:
+      - no-new-privileges:true

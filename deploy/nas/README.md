@@ -138,6 +138,21 @@ Garmin tools, a few reversible Garmin writes, Oura, file tools and six fixed scr
 the cache sync; it and `run-daily-sync.sh` take `athletes/<id>/.cache-sync.lock` (`flock`) so they never
 write the cache at the same time.
 
+## Dashboard on the web (Tailscale)
+
+`coach-dashboard` (nginx) serves only `training-dashboard.html` of the athlete in `.env`, read-only, on port
+8088. The daily sync regenerates the file; the page always shows the latest version.
+
+```bash
+cd /volume1/docker/coach
+sudo ./update-coach.sh              # or git pull in app/, so nginx-dashboard.conf is present
+sudo docker compose up -d coach-dashboard
+```
+
+Open `http://<nas-tailscale-name-or-100.x-ip>:8088/` on any device in the tailnet. The browser needs
+internet access for Chart.js (cdnjs). Do not forward port 8088 on the router; use Tailscale only. To restrict
+it to Tailscale at the NAS, bind to the Tailscale IP in `ports:` (`"100.x.y.z:8088:8080"`).
+
 ## Scheduling (DSM Task Scheduler, user root)
 
 | Task | Command | Schedule |
