@@ -18,6 +18,7 @@ from pathlib import Path
 # ── Paths ──────────────────────────────────────────────────────────────────
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from resolve_athlete import resolve  # noqa: E402
+import program_dashboard  # noqa: E402
 
 # Athlete data dir: --athlete-dir <path>, else $COACH_ATHLETE_DIR, else the single athletes/* dir
 if "--athlete-dir" in sys.argv:
@@ -149,6 +150,8 @@ if not acts:
 first_date = acts[0]["date"]
 last_date  = acts[-1]["date"]
 today_str  = date.today().isoformat()
+program_data = program_dashboard.build(BASE, date.today())  # None if training-program.md has no Program Config
+program_json = json.dumps(program_data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')  # safe inside <script>
 n_acts     = len(acts)
 
 print(f"Loaded {n_acts} activities  {first_date} → {last_date}")
@@ -395,6 +398,9 @@ const calData = {compact_json_list(cal_data)};
 
 const allActivities = {compact_json_list(all_activities)};
 
+// Program tab: weekly aggregates + targets from the Program Config block of training-program.md
+const programData = {program_json};
+
 const TODAY = '{today_str}';"""
 
 # ── Patch the HTML ─────────────────────────────────────────────────────────
@@ -433,5 +439,6 @@ print(f"✓ wkKm        : {len(wk_km)} weeks  (last={wk_km[-1] if wk_km else '�
 print(f"✓ rollKm      : {len(roll_km)} snapshots  (last={roll_km[-1] if roll_km else '–'})")
 print(f"✓ months      : {len(months)}  ({month_label(first_date)} – {month_label(last_date)})")
 print(f"✓ allActivities: {len(all_activities)} entries")
+print(f"✓ programData : {len(program_data['weeks']) if program_data else 0} weeks" + ("" if program_data else " (no Program Config in training-program.md)"))
 print(f"✓ Footer      : {footer_new}")
 print(f"✓ Saved → {DASH.name}")

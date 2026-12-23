@@ -102,7 +102,7 @@ The cache must be current before any coaching analysis. **Always sync at the sta
 In all cases: do not wait for the user to ask, and do not skip the sync in favour of answering faster.
 
 ## Dashboard update rule
-After every activity cache sync (activity-cache-updater skill), first run the `aerobic-efficiency-updater` skill (fetches splits only for new standard-route tests; it is a no-op if there are none), then always run `python scripts/update-dashboard.py` from the workspace root (`python3` on Linux; add `--athlete-dir <ATHLETE_DIR>` when ATHLETE_DIR is not the only athlete). This regenerates `ATHLETE_DIR/training-dashboard.html` from the updated cache. Tell the user to refresh the dashboard in their browser.
+After every activity cache sync (activity-cache-updater skill), first run the `aerobic-efficiency-updater` skill (fetches splits only for new standard-route tests; it is a no-op if there are none), then always run `python scripts/update-dashboard.py` from the workspace root (`python3` on Linux; add `--athlete-dir <ATHLETE_DIR>` when ATHLETE_DIR is not the only athlete). This regenerates `ATHLETE_DIR/training-dashboard.html` from the updated cache (History tab) and from the `Program Config` block of `training-program.md` (Program tab; keep the block in sync when the program changes, see `training-program` skill). Tell the user to refresh the dashboard in their browser.
 
 ## Garmin workout creation rules
 

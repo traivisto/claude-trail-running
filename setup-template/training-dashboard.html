@@ -25,6 +25,35 @@
   .btn-group button:hover:not(.active) { background: #1a1a1a; color: #ccc; }
   .divider { width: 1px; height: 20px; background: #2a2a2a; }
 
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 2px; margin-left: 8px; }
+  .tab { background: none; border: none; border-bottom: 2px solid transparent; color: #888; padding: 6px 12px; font-size: 12px; cursor: pointer; transition: color 0.15s; }
+  .tab:hover:not(.active) { color: #ccc; }
+  .tab.active { color: #fff; border-bottom-color: #4CAF50; }
+  .tabpanel[hidden] { display: none; }
+  .toolbar.controls { padding: 8px 20px; }
+  .placeholder { color: #666; font-size: 12px; line-height: 1.6; max-width: 640px; }
+
+  /* ── PROGRAM TAB ── */
+  .pgrid-wrap { overflow-x: auto; }
+  .pgrid { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .pgrid th { font-size: 10px; font-weight: 600; color: #777; text-transform: uppercase; letter-spacing: 0.06em; padding: 4px 8px; text-align: center; border-bottom: 1px solid #222; white-space: nowrap; }
+  .pgrid td { padding: 5px 8px; border-bottom: 1px solid #1a1a1a; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pgrid th:first-child, .pgrid td:first-child, .pgrid td.blk, .pgrid th.blk, .pgrid td.note, .pgrid th.note { text-align: left; }
+  .pgrid td.ok   { background: #1f3a1f; color: #a5d6a7; }
+  .pgrid td.warn { background: #3d3516; color: #ffe082; }
+  .pgrid td.bad  { background: #3d1d1d; color: #ef9a9a; }
+  .pgrid td.na   { background: #181818; color: #666; }
+  .pgrid td.cur  { color: #ccc; }
+  .pgrid td.blk, .pgrid td.note { color: #888; }
+  .pgrid td.note { white-space: normal; min-width: 180px; font-style: italic; }
+  .pgrid tr.cur td:first-child { color: #fff; font-weight: 600; }
+  .tag { font-size: 10px; background: #1a3550; color: #90caf9; border-radius: 3px; padding: 0 4px; margin-left: 4px; }
+  .legend { font-size: 11px; color: #666; line-height: 1.6; margin-top: 10px; max-width: 900px; }
+  .stat .sub2 { font-size: 10px; color: #666; margin-top: 2px; }
+  #customRange { display: inline-flex; align-items: center; gap: 6px; color: #666; font-size: 11px; }
+  #customRange input { background: #15171d; border: 1px solid #333; border-radius: 4px; color: #ccc; padding: 3px 6px; font-size: 11px; color-scheme: dark; }
+
   /* ── STATS ROW ── */
   .stats { display: flex; border-bottom: 1px solid #1e1e1e; flex-wrap: wrap; }
   .stat { padding: 10px 18px; border-right: 1px solid #1e1e1e; }
@@ -77,12 +106,19 @@
 </head>
 <body>
 
-<!-- TOOLBAR -->
+<!-- HEADER -->
 <div class="toolbar">
   <span class="title">[YOUR NAME]</span>
-  <span class="sub">[Race name · Race date]</span>
-  <div class="spacer"></div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="history">History</button>
+    <button class="tab" role="tab" data-tab="program">Program</button>
+  </nav>
+</div>
 
+<!-- TAB: HISTORY -->
+<main id="tab-history" class="tabpanel">
+<!-- CONTROLS -->
+<div class="toolbar controls">
   <!-- Unit toggle -->
   <div class="btn-group" id="unitBtns">
     <button class="active" onclick="setUnit('km')">km</button>
@@ -94,13 +130,21 @@
 
   <!-- Time window -->
   <div class="btn-group" id="windowBtns">
+    <button onclick="setWindow('4w')">4 wk</button>
     <button onclick="setWindow('3m')">3 mo</button>
     <button onclick="setWindow('6m')">6 mo</button>
     <button onclick="setWindow('12m')">12 mo</button>
+    <button onclick="setWindow('ytd')">YTD</button>
+    <button onclick="setWindow('prog')" id="winProgBtn" hidden>Program</button>
     <button class="active" onclick="setWindow('all')">All</button>
+    <button onclick="setWindow('custom')">Custom</button>
   </div>
+  <span id="customRange" hidden>
+    <input type="date" id="winFrom" aria-label="From"> –
+    <input type="date" id="winTo" aria-label="To">
+  </span>
 
-  <span class="sub" id="windowLabel" style="color:#555;min-width:110px;text-align:right"></span>
+  <span class="sub" id="windowLabel" style="color:#555;min-width:110px;text-align:right;margin-left:auto"></span>
 </div>
 
 <!-- STATS -->
@@ -186,6 +230,37 @@
   </div>
 </div>
 
+</main>
+
+<!-- TAB: PROGRAM -->
+<main id="tab-program" class="tabpanel" hidden>
+  <div class="section" id="progEmpty" hidden>
+    <h2>Program progress</h2>
+    <p class="placeholder">No <code>Program Config</code> block found in <code>training-program.md</code>, so there is nothing to compare against. Add one (see <code>setup-template/training-program.md</code>) and run <code>update-dashboard.py</code>.</p>
+  </div>
+  <div id="progBody" hidden>
+    <div class="stats" id="progStats"></div>
+    <div class="section">
+      <h2>Running minutes per week vs target</h2>
+      <div style="position:relative;height:210px"><canvas id="progMinChart"></canvas></div>
+      <p class="legend" id="progMinLegend"></p>
+    </div>
+    <div class="section">
+      <h2>Weekly checklist <small style="font-weight:normal;color:#666">newest first</small></h2>
+      <div class="pgrid-wrap"><table class="pgrid" id="progGrid"></table></div>
+      <p class="legend" id="progGridLegend"></p>
+    </div>
+    <div class="section">
+      <h2>Vertical per month (m) <small style="font-weight:normal;color:#666" id="progDplusNote"></small></h2>
+      <div style="position:relative;height:170px"><canvas id="progDplusChart"></canvas></div>
+    </div>
+    <div class="section">
+      <h2>Milestones</h2>
+      <div id="progMilestones" class="legend" style="margin-top:0"></div>
+    </div>
+  </div>
+</main>
+
 <footer>No data yet · Run update-dashboard.py after building your activity cache</footer>
 
 <script>
@@ -223,19 +298,33 @@ const modData = {
 
 const calData = [];
 const allActivities = [];
+const programData = null;
+
 const TODAY = '2026-05-15';
 
 // ── UI state ────────────────────────────────────────────────────────────────
 let unit   = 'km';   // 'km' | 'hrs' | 'elev'
-let timeWin = 'all'; // 'all' | '3m' | '6m' | '12m'
+let timeWin = 'all'; // '4w' | '3m' | '6m' | '12m' | 'ytd' | 'prog' | 'all' | 'custom'
+let customFrom = null, customTo = null;
 
+function addDays(iso, n) { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
 function cutoffDate(win) {
   const t = new Date(TODAY);
-  // Snap to first of month so N-month window = exactly N monthly bars
+  // Month windows snap to the first of the month so an N-month window = exactly N monthly bars
   if (win === '3m')  { t.setMonth(t.getMonth() - 2); t.setDate(1); return t.toISOString().slice(0,10); }
   if (win === '6m')  { t.setMonth(t.getMonth() - 5); t.setDate(1); return t.toISOString().slice(0,10); }
   if (win === '12m') { t.setMonth(t.getMonth() - 11); t.setDate(1); return t.toISOString().slice(0,10); }
+  // 4 weeks = this week plus the 3 before it (Monday-snapped, so 4 weekly bars)
+  if (win === '4w')  { const dow = (new Date(TODAY + 'T00:00:00Z').getUTCDay() + 6) % 7; return addDays(TODAY, -dow - 21); }
+  if (win === 'ytd') return TODAY.slice(0, 4) + '-01-01';
+  if (win === 'prog' && typeof programData !== 'undefined' && programData) return programData.start;
+  if (win === 'custom' && customFrom) return customFrom;
   return '2025-01-01';
+}
+function windowEnd(win) { return (win === 'custom' && customTo) ? customTo : TODAY; }
+function windowLabelText(win) {
+  const fixed = {'all':'All time','12m':'Last 12 months','6m':'Last 6 months','3m':'Last 3 months','4w':'Last 4 weeks','ytd':'Year to date','prog':'Program'};
+  return fixed[win] || (cutoffDate(win) + ' – ' + windowEnd(win));
 }
 
 // ══════════════════════════════════════════════════════════
@@ -371,15 +460,15 @@ function modalityOpts() {
 // ══════════════════════════════════════════════════════════
 // UPDATE LOGIC
 // ══════════════════════════════════════════════════════════
-function filterIdx(dates, cutoff) {
-  return dates.reduce((acc,d,i) => { if (d >= cutoff) acc.push(i); return acc; }, []);
+function filterIdx(dates, cutoff, end) {
+  return dates.reduce((acc,d,i) => { if (d >= cutoff && (!end || d <= end)) acc.push(i); return acc; }, []);
 }
 
 function updateAll() {
-  const cut = cutoffDate(timeWin);
+  const cut = cutoffDate(timeWin), end = windowEnd(timeWin);
 
   // ── weekly
-  const wi = filterIdx(wkDates, cut);
+  const wi = filterIdx(wkDates, cut, end);
   const wLabels = wi.map(i => wkDisplay[i]);
   const wVals   = wi.map(i => unit==='km' ? wkKm[i] : unit==='hrs' ? wkHrs[i] : wkElev[i]);
   const wElev2  = wi.map(i => wkElev[i]);
@@ -400,7 +489,7 @@ function updateAll() {
   weeklyChart.update();
 
   // ── rolling
-  const ri = filterIdx(rollDates, cut);
+  const ri = filterIdx(rollDates, cut, end);
   const rLabels = ri.map(i => rollLabels[i]);
   const rVals   = ri.map(i => unit==='km' ? rollKm[i] : unit==='hrs' ? rollHrs[i] : rollElev[i]);
   const refVal  = unit==='km' ? 200 : unit==='hrs' ? 28 : 4000; // 50km/wk equiv or 1000m/wk × 4
@@ -415,7 +504,7 @@ function updateAll() {
   rollingChart.update();
 
   // ── purpose mix
-  const mi = filterIdx(monthKeys, cut.slice(0,7));
+  const mi = filterIdx(monthKeys, cut.slice(0,7), end.slice(0,7));
   const mLabels = mi.map(i => monthDisplay[i]);
   const pSrc = unit==='km' ? purposeDsKm : unit==='hrs' ? purposeDsHrs : purposeDsElev;
   const pDs = pSrc.map(ds => ({
@@ -433,7 +522,7 @@ function updateAll() {
     'Multi-sport':'#9C27B0','Resort ski':'#B0BEC5'
   };
   const modOrder = ['Trail','Road','XC Ski','Skate Ski','Walk','Cycling','Swim','Strength','Multi-sport','Resort ski'];
-  const filteredActs = allActivities.filter(a => a.date >= cut && a.date <= TODAY);
+  const filteredActs = allActivities.filter(a => a.date >= cut && a.date <= end);
   const modTotals = {};
   filteredActs.forEach(a => {
     const m = a.mod || 'Other';
@@ -460,11 +549,11 @@ function updateAll() {
   document.getElementById('weeklyTitle').textContent  = `Weekly volume (${uLabel})`;
   document.getElementById('rollingTitle').textContent = `Rolling 28-day load (${uLabel})`;
   document.getElementById('purposeTitle').textContent = `Monthly purpose mix (${uLabel})`;
-  const modWinLabel = {'all':'All time','12m':'Last 12 mo','6m':'Last 6 mo','3m':'Last 3 mo'}[timeWin];
+  const modWinLabel = windowLabelText(timeWin);
   document.getElementById('modTitle').textContent     = `By sport — ${modWinLabel} (${uLabel})`;
 
   // ── stats
-  const sessions = rawSessions.filter(s => s.date >= cut && s.date <= TODAY);
+  const sessions = rawSessions.filter(s => s.date >= cut && s.date <= end);
   const totKm    = sessions.reduce((a,s)=>a+s.km,0);
   const totHrs   = sessions.reduce((a,s)=>a+s.hrs,0);
   const totElev  = sessions.reduce((a,s)=>a+s.elev,0);
@@ -485,8 +574,7 @@ function updateAll() {
   }
 
   // ── window label
-  const labels = {'all':'All time (Jan 2025–)','12m':'Last 12 months','6m':'Last 6 months','3m':'Last 3 months'};
-  document.getElementById('windowLabel').textContent = labels[timeWin];
+  document.getElementById('windowLabel').textContent = windowLabelText(timeWin);
 
   // ── activity table
   renderTable();
@@ -501,12 +589,26 @@ function setUnit(u) {
   updateAll();
 }
 function setWindow(w) {
+  if (w === 'custom' && timeWin !== 'custom') {
+    // start the custom range from whatever was showing
+    customFrom = cutoffDate(timeWin); customTo = windowEnd(timeWin);
+    document.getElementById('winFrom').value = customFrom;
+    document.getElementById('winTo').value = customTo;
+  }
   timeWin = w;
   document.querySelectorAll('#windowBtns button').forEach(b => {
     b.classList.toggle('active', b.getAttribute('onclick').includes(`'${w}'`));
   });
+  document.getElementById('customRange').hidden = (w !== 'custom');
   updateAll();
 }
+['winFrom', 'winTo'].forEach(id => document.getElementById(id).addEventListener('change', () => {
+  const f = document.getElementById('winFrom').value, t = document.getElementById('winTo').value;
+  if (!f || !t) return;
+  customFrom = f <= t ? f : t; customTo = f <= t ? t : f;   // tolerate swapped dates
+  updateAll();
+}));
+document.getElementById('winProgBtn').hidden = !(typeof programData !== 'undefined' && programData);
 
 // ══════════════════════════════════════════════════════════
 // ACTIVITY TABLE
@@ -521,8 +623,8 @@ function parseDurMins(s) {
 }
 
 function renderTable() {
-  const cut = cutoffDate(timeWin);
-  let rows = allActivities.filter(a => a.date >= cut && a.date <= TODAY);
+  const cut = cutoffDate(timeWin), end = windowEnd(timeWin);
+  let rows = allActivities.filter(a => a.date >= cut && a.date <= end);
 
   rows.sort((a, b) => {
     let av, bv;
@@ -566,6 +668,177 @@ function sortTable(col) {
 
 // Initial render
 updateAll();
+
+// ═══════════════════════════════════════════════════════
+// PROGRAM TAB  (data: programData, built by update-dashboard.py from the Program Config block)
+// ═══════════════════════════════════════════════════════
+const MON_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let progRendered = false, progMinChart = null, progDplusChart = null;
+
+function esc(t) { return String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fmtDay(iso) { const p = iso.split('-'); return (+p[2]) + '.' + (+p[1]) + '.'; }
+function daysBetween(a, b) { return Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 864e5); }
+function bandOf(w) { return w.deload ? programData.deload_band : programData.normal; }
+function judgeRange(v, r) { if (!r) return ''; if (v >= r[0] && v <= r[1]) return 'ok'; if (v > r[1]) return 'warn'; return v >= r[0] * 0.85 ? 'warn' : 'bad'; }
+function judgeLong(v, need) { return v >= need ? 'ok' : (v >= need * 0.66 ? 'warn' : 'bad'); }
+function judgeCount(n, need) { return n >= need ? 'ok' : 'bad'; }
+function judgeGrey(n) { return n === null ? '' : (n === 0 ? 'ok' : n === 1 ? 'warn' : 'bad'); }
+const TILE_COLOR = { ok: '#66bb6a', warn: '#ffca28', bad: '#ef5350', '': '#fff' };
+
+function bandDatasets(lo, hi) {
+  const line = { type: 'line', borderColor: 'rgba(255,255,255,0.35)', borderWidth: 1, borderDash: [4, 3], pointRadius: 0, stepped: 'middle', order: 1 };
+  return [
+    { ...line, label: 'Target low', data: lo },
+    { ...line, label: 'Target high', data: hi, fill: '-1', backgroundColor: 'rgba(255,255,255,0.06)' }
+  ];
+}
+
+function renderProgram() {
+  progRendered = true;
+  const P = programData;
+  document.getElementById('progEmpty').hidden = !!P;
+  document.getElementById('progBody').hidden = !P;
+  if (!P) return;
+
+  const W = P.weeks, cur = W.find(w => w.current), done = W.filter(w => !w.current);
+  const tiles = [];
+  const tile = (val, lbl, sub, color) => tiles.push(
+    `<div class="stat"><div class="val" style="color:${TILE_COLOR[color || '']}">${val}</div><div class="lbl">${lbl}</div>` +
+    (sub ? `<div class="sub2">${sub}</div>` : '') + '</div>');
+
+  // week / block / checkpoint
+  const blockName = cur ? cur.block : '';
+  tile(cur ? `Week ${W.length}${P.total_weeks ? ' / ' + P.total_weeks : ''}` : 'Program ended', P.name, esc(blockName));
+  if (P.checkpoint) {
+    const dd = daysBetween(TODAY, P.checkpoint);
+    tile(dd >= 0 ? dd + ' days' : 'passed', 'To checkpoint', fmtDay(P.checkpoint) + P.checkpoint.slice(0, 4));
+  }
+  // average running minutes, last 4 completed non-deload weeks (same definition as program_health.py)
+  const nd = done.filter(w => !w.deload).slice(-4);
+  if (nd.length) {
+    const avg = Math.round(nd.reduce((a, w) => a + w.run_min, 0) / nd.length);
+    tile(avg + ' min', 'Run min / week', `last ${nd.length} non-deload weeks · target ${P.normal ? P.normal[0] + '–' + P.normal[1] : '–'}`, judgeRange(avg, P.normal));
+  }
+  // participation: healthy completed weeks with the protected sessions done
+  const healthy = done.filter(w => !w.disrupted);
+  if (healthy.length) {
+    const ok = healthy.filter(w => w.quality >= P.quality_per_week && w.strength >= P.strength_per_week).length;
+    const share = ok / healthy.length;
+    tile(`${ok} / ${healthy.length}`, 'Quality + strength done', `${done.length - healthy.length} disrupted week(s) not counted`, share >= 0.8 ? 'ok' : share >= 0.6 ? 'warn' : 'bad');
+  }
+  if (cur) tile(cur.run_min + ' min', 'This week so far', `quality ${cur.quality} · strength ${cur.strength} · long ${cur.long_min} min`);
+  const nextM = (P.milestones || []).find(m => m.date >= TODAY);
+  if (nextM) tile(daysBetween(TODAY, nextM.date) + ' days', 'Next: ' + esc(nextM.label), fmtDay(nextM.date));
+  document.getElementById('progStats').innerHTML = tiles.join('');
+
+  // running minutes chart
+  const barColor = w => (w.disrupted ? '#555555' : w.deload ? '#2196F3' : '#4CAF50') + (w.current ? '88' : '');
+  progMinChart = new Chart(document.getElementById('progMinChart'), {
+    type: 'bar',
+    data: {
+      labels: W.map(w => fmtDay(w.mon)),
+      datasets: [
+        { label: 'Running min', data: W.map(w => w.run_min), backgroundColor: W.map(barColor), borderWidth: 0, order: 2 },
+        ...bandDatasets(W.map(w => bandOf(w)[0]), W.map(w => bandOf(w)[1]))
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          filter: item => item.datasetIndex === 0,
+          callbacks: {
+            title: items => { const w = W[items[0].dataIndex]; return 'Week of ' + fmtDay(w.mon) + (w.block ? ' · ' + w.block : '') + (w.deload ? ' · deload' : '') + (w.current ? ' (in progress)' : ''); },
+            label: ctx => { const w = W[ctx.dataIndex]; const b = bandOf(w); return [` ${w.run_min} min (${w.run_km} km), target ${b[0]}–${b[1]}`, ` Longest run ${w.long_min} min`].concat(w.disrupted ? [' Disrupted: ' + w.disrupted] : []); }
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#aaa', maxRotation: 0, autoSkip: true } },
+        y: { beginAtZero: true, grid: { color: '#1e1e1e' }, ticks: { color: '#aaa' }, title: { display: true, text: 'min / week', color: '#888' } }
+      }
+    }
+  });
+  document.getElementById('progMinLegend').textContent =
+    'Green = normal week, blue = deload week, grey = disrupted week, faded = week in progress. Shaded band = the program\'s target for that kind of week.' +
+    (P.band_note ? ' ' + P.band_note + '.' : '');
+
+  // weekly checklist (newest first)
+  const head = '<thead><tr><th>Week</th><th class="blk">Block</th><th>Run min</th><th>Long run</th><th>Quality</th><th>Strength</th><th>Grey-zone runs</th><th>D+ m</th><th class="note">Note</th></tr></thead>';
+  const rows = [...W].reverse().map(w => {
+    const c = cls => w.disrupted ? 'na' : (w.current ? 'cur' : cls);
+    const tip = (w.notes || []).concat(w.notes_more ? [`(+${w.notes_more} more in events-log)`] : []).join('\n');
+    return `<tr class="${w.current ? 'cur' : ''}" title="${esc(tip)}">` +
+      `<td>${fmtDay(w.mon)}${w.current ? '*' : ''}</td>` +
+      `<td class="blk">${esc(w.block)}${w.deload ? '<span class="tag">D</span>' : ''}</td>` +
+      `<td class="${c(judgeRange(w.run_min, bandOf(w)))}">${w.run_min}</td>` +
+      `<td class="${c(judgeLong(w.long_min, P.long_run_min))}">${w.long_min}</td>` +
+      `<td class="${c(judgeCount(w.quality, P.quality_per_week))}">${w.quality}</td>` +
+      `<td class="${c(judgeCount(w.strength, P.strength_per_week))}">${w.strength}</td>` +
+      `<td class="${c(judgeGrey(w.grey))}">${w.grey === null ? '–' : w.grey}</td>` +
+      `<td class="${w.disrupted ? 'na' : 'cur'}">${w.dplus}</td>` +
+      `<td class="note">${w.disrupted ? esc(w.disrupted) : ''}</td></tr>`;
+  });
+  document.getElementById('progGrid').innerHTML = head + '<tbody>' + rows.join('') + '</tbody>';
+  document.getElementById('progGridLegend').textContent =
+    `Colours are the program's defaults, not verdicts. Run min: inside the band green, above it or up to 15 % below yellow, further below red. Long run: ≥ ${P.long_run_min} min green, ≥ ${Math.round(P.long_run_min * 0.66)} min yellow. ` +
+    `Quality and strength: ≥ ${P.quality_per_week} / ≥ ${P.strength_per_week} per week. Grey-zone runs (easy runs drifting into Z3): 0 green, 1 yellow, 2+ red. ` +
+    'Grey rows are disrupted weeks (illness, travel, injury, set in Program Config) and are not judged. * = week in progress. Hover a row for the events-log notes of that week.';
+
+  // vertical per month
+  const M = P.months || [];
+  if (M.length) {
+    const curKey = TODAY.slice(0, 7), r = P.dplus_month;
+    progDplusChart = new Chart(document.getElementById('progDplusChart'), {
+      type: 'bar',
+      data: {
+        labels: M.map(m => MON_NAMES[+m.m.slice(5) - 1]),
+        datasets: [
+          { label: 'D+', data: M.map(m => m.dplus), backgroundColor: M.map(m => (r && m.dplus >= r[0] ? '#4CAF50' : '#8a6d1a') + (m.m === curKey ? '88' : '')), borderWidth: 0, order: 2 },
+          ...(r ? bandDatasets(M.map(() => r[0]), M.map(() => r[1])) : [])
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { filter: item => item.datasetIndex === 0, callbacks: { label: ctx => ` ${ctx.raw.toLocaleString()} m` } } },
+        scales: { x: { grid: { display: false }, ticks: { color: '#aaa' } }, y: { beginAtZero: true, grid: { color: '#1e1e1e' }, ticks: { color: '#aaa' } } }
+      }
+    });
+    document.getElementById('progDplusNote').textContent = r ? `target ${r[0].toLocaleString()}–${r[1].toLocaleString()} m / month; current month is partial` : '';
+  }
+
+  // milestones
+  document.getElementById('progMilestones').innerHTML = (P.milestones || []).map(m => {
+    const past = m.date < TODAY;
+    return `<div style="color:${past ? '#555' : '#ccc'}">${fmtDay(m.date)}${m.date.slice(0, 4)} &nbsp;${esc(m.label)}${past ? '' : ' <span style="color:#666">· in ' + daysBetween(TODAY, m.date) + ' days</span>'}</div>`;
+  }).join('') || 'No milestones in Program Config.';
+}
+// ── Tabs ───────────────────────────────
+const TABS = ['history', 'program'];
+const DEFAULT_TAB = 'history';
+function showTab(name) {
+  if (!TABS.includes(name)) name = DEFAULT_TAB;
+  TABS.forEach(t => {
+    document.getElementById('tab-' + t).hidden = (t !== name);
+    document.querySelector('.tab[data-tab="' + t + '"]').classList.toggle('active', t === name);
+  });
+  // charts created or resized while hidden need a nudge when they become visible
+  if (name === 'history') [weeklyChart, rollingChart, purposeChart, modalityChart].forEach(c => c.resize());
+  if (name === 'program') { if (!progRendered) renderProgram(); else [progMinChart, progDplusChart].forEach(c => c && c.resize()); }
+  try { localStorage.setItem('dashTab', name); } catch (e) {}
+}
+function initialTab() {
+  const h = location.hash.replace('#', '');
+  if (TABS.includes(h)) return h;
+  try { const s = localStorage.getItem('dashTab'); if (TABS.includes(s)) return s; } catch (e) {}
+  return DEFAULT_TAB;
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  history.replaceState(null, '', '#' + b.dataset.tab); showTab(b.dataset.tab);
+}));
+window.addEventListener('hashchange', () => showTab(location.hash.replace('#', '')));
+showTab(initialTab());
 </script>
 </body>
 </html>

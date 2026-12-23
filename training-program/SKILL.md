@@ -47,6 +47,7 @@ The file must contain these, each with a unit and scope:
 - **Checkpoint:** a date where the program is reviewed and the next step (race build or continue) is decided.
 - **Current Position** section (last updated, block, open items) and an "On a race decision" line.
 - **Scored areas:** list the areas `program-health-check` may score in this phase (see its applicability rule); anything not listed is not scored.
+- **Program Config block:** a fenced `key: value` block under `## Program Config` (template: `setup-template/training-program.md`) that mirrors the dates and numbers the dashboard's Program tab needs: `program_name`, `start`, `checkpoint`, `normal_run_min`, `deload_run_min`, `long_run_min`, `dplus_month_m`, `quality_per_week`, `strength_per_week`, repeated `deload:` (Monday of each deload week), `block:` (start | end | name), `milestone:` (date | label) and optional `disrupted:` (Monday | reason; weeks the dashboard shows grey and does not judge, agreed with the athlete). The prose stays the authority; update the block in the same edit whenever a date or number in the prose changes, and run `python3 scripts/update-dashboard.py` afterwards. Without the block the Program tab shows a hint instead of data.
 
 Headings are free, except that the deload lines must match the format above and the section must be titled "Scored areas (program-health-check)". Keep the athlete's earlier rationale sections if they still hold; mark superseded numbers instead of silently deleting them.
 
@@ -54,7 +55,7 @@ Headings are free, except that the deload lines must match the format above and 
 
 1. If a program exists, copy it to `ATHLETE_DIR/arkisto/training-program-<name>-YYYY-MM-DD.md` first.
 2. Show the athlete a short summary of changes before writing; write after approval.
-3. Run `python3 scripts/program_health.py`; confirm the planned deload weeks are marked `D` and nothing errors.
+3. Run `python3 scripts/program_health.py`; confirm the planned deload weeks are marked `D` and nothing errors. Then run `python3 scripts/update-dashboard.py` and check that the Program tab shows the same deload weeks, blocks and milestones.
 4. Check: every goal has a measure, every number has a unit, no target is stated only in km, and any older km-based section or Current Position figure that still stands is marked superseded or restated in minutes.
 5. Log the decision as a MILESTONE in `events-log.md` and lasting decisions in `memory.md`.
 

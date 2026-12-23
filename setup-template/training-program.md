@@ -4,6 +4,26 @@
 > Template for the `training-program` skill. Fill every section; each number needs a unit and scope.
 > Volume targets are **running minutes per week** (Trail + Road running), not km.
 
+
+## Program Config
+> Machine-readable block read by `scripts/update-dashboard.py` (Program tab). Fill it in when the program is written and keep it in sync on every revision. `deload` = Monday of a planned deload week (repeat the key); `block` = start | end | name; `milestone` = date | label; `disrupted` = Monday | reason (a week shown grey and not judged: illness, travel, injury). Without this block the Program tab shows a hint instead of data.
+
+```
+program_name:       [Program name]
+start:              YYYY-MM-DD
+checkpoint:         YYYY-MM-DD
+normal_run_min:     [low]–[high]
+deload_run_min:     [low]–[high]
+long_run_min:       [minutes that count as a long run]
+dplus_month_m:      [low]–[high]
+quality_per_week:   1
+strength_per_week:  1
+deload:             YYYY-MM-DD
+block:              YYYY-MM-DD | YYYY-MM-DD | [Block name]
+disrupted:          YYYY-MM-DD | [Reason, optional]
+milestone:          YYYY-MM-DD | [Test or milestone]
+```
+
 ## Goals
 - **Primary:** [goal] — measured by [instrument/test]
 - **Secondary:** [goal] — measured by [instrument/test]
