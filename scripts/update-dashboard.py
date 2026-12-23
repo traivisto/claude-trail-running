@@ -153,6 +153,7 @@ last_date  = acts[-1]["date"]
 today_str  = date.today().isoformat()
 program_data = program_dashboard.build(BASE, date.today())  # None if training-program.md has no Program Config
 test_json = json.dumps(fitness_dashboard.build(BASE), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')  # None -> null
+session_json = json.dumps(fitness_dashboard.build_sessions(BASE), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')  # None -> null
 program_json = json.dumps(program_data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')  # safe inside <script>
 n_acts     = len(acts)
 
@@ -405,6 +406,7 @@ const programData = {program_json};
 
 // Fitness tab: controlled tests from test-results.csv
 const testData = {test_json};
+const sessionData = {session_json};
 
 const TODAY = '{today_str}';"""
 
@@ -445,6 +447,6 @@ print(f"✓ rollKm      : {len(roll_km)} snapshots  (last={roll_km[-1] if roll_k
 print(f"✓ months      : {len(months)}  ({month_label(first_date)} – {month_label(last_date)})")
 print(f"✓ allActivities: {len(all_activities)} entries")
 print(f"✓ programData : {len(program_data['weeks']) if program_data else 0} weeks" + ("" if program_data else " (no Program Config in training-program.md)"))
-print(f"✓ testData    : {len(json.loads(test_json) or [])} tests")
+print(f"✓ testData    : {len(json.loads(test_json) or [])} tests, {len(json.loads(session_json) or [])} quality sessions")
 print(f"✓ Footer      : {footer_new}")
 print(f"✓ Saved → {DASH.name}")

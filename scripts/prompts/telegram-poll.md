@@ -25,7 +25,7 @@ you return the replies as JSON (see "Final output") and the script sends them.
   "Dashboard update rule" in CLAUDE.md). Before any answer that reads the cache (readiness, load,
   weekly figures, plan, summaries) call `get_activities_by_date` from the day after the cache's last date
   through today. If it returns new activities, run the `activity-cache-updater` skill (including its
-  steps 4b and 4c: the aerobic-efficiency-updater skill and `python3 scripts/hr_histogram.py`), then
+  steps 4b, 4c and 4d: the aerobic-efficiency-updater skill, `python3 scripts/hr_histogram.py` and the work-interval rows of `interval-splits.csv`), then
   `python3 scripts/update-dashboard.py`, and never leave a sync half done: if you cannot finish all
   steps, say which are missing. If nothing is new, continue at once. A purely conversational question or
   a quick check of a single run needs no sync. The daily sync is the safety net, not a reason to skip this.

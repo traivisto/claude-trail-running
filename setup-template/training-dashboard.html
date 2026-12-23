@@ -280,6 +280,21 @@
         <div style="position:relative;height:220px"><canvas id="routeChart"></canvas></div>
       </div>
     </div>
+    <div class="row2">
+      <div class="section">
+        <h2>Threshold work intervals <small style="font-weight:normal;color:#666">pace per km, faster is higher; dashed = HR</small></h2>
+        <div style="position:relative;height:210px"><canvas id="thrChart"></canvas></div>
+      </div>
+      <div class="section">
+        <h2>VO2max work intervals <small style="font-weight:normal;color:#666">pace per km, faster is higher; dashed = HR</small></h2>
+        <div style="position:relative;height:210px"><canvas id="vo2Chart"></canvas></div>
+      </div>
+    </div>
+    <div class="section">
+      <h2>Quality sessions <small style="font-weight:normal;color:#666">work intervals only, newest first</small></h2>
+      <div class="pgrid-wrap"><table class="pgrid" id="sessTable"></table></div>
+      <p class="legend" id="sessLegend"></p>
+    </div>
     <div class="section">
       <h2>All tests <small style="font-weight:normal;color:#666">newest first</small></h2>
       <div class="pgrid-wrap"><table class="pgrid" id="fitTable"></table></div>
@@ -328,6 +343,8 @@ const allActivities = [];
 const programData = null;
 
 const testData = null;
+
+const sessionData = null;
 
 const TODAY = '2026-05-15';
 
@@ -846,8 +863,9 @@ function renderProgram() {
 // ═══════════════════════════════════════════════════════
 // FITNESS TAB  (data: testData, from test-results.csv; only controlled tests, no easy-run metrics)
 // ═══════════════════════════════════════════════════════
-let fitRendered = false, cooperChart = null, routeChart = null;
+let fitRendered = false, cooperChart = null, routeChart = null, thrChart = null, vo2Chart = null;
 function fmtPace(sPerKm) { const s = Math.round(sPerKm); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function fmtDur(sec) { const s = Math.round(sec); return s >= 120 && s % 60 === 0 ? (s / 60) + ' min' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 function fmtDayY(iso) { return fmtDay(iso) + iso.slice(2, 4); }
 
 function renderFitness() {
@@ -872,6 +890,17 @@ function renderFitness() {
     tile(fmtPace(r.primary) + ' /km', 'Route climb · ' + fmtDayY(r.date),
       (p !== null ? `${Math.abs(p).toFixed(1)} % ${p > 0 ? 'slower' : 'faster'} than ${fmtDayY(firstRoute.date)} · ` : '') + (r.hr_avg ? `HR ${r.hr_avg}` : ''));
   }
+  // quality sessions: work-interval pace at the held HR band (threshold Z4, VO2max Z5), from interval-splits.csv
+  const S = (typeof sessionData !== 'undefined' && sessionData) ? sessionData : [];
+  const KIND = { threshold: 'Threshold', vo2max: 'VO2max' };
+  ['threshold', 'vo2max'].forEach(kind => {
+    const list = S.filter(x => x.kind === kind), first = list[0], last = list[list.length - 1];
+    if (!last) return;
+    const p = first !== last ? (last.pace / first.pace - 1) * 100 : null;
+    tile(fmtPace(last.pace) + ' /km', KIND[kind] + ' · ' + fmtDayY(last.date),
+      (p !== null ? `${Math.abs(p).toFixed(1)} % ${p > 0 ? 'slower' : 'faster'} than ${fmtDayY(first.date)} · ` : '') + `HR ${Math.round(last.hr)}`);
+  });
+
   const upcoming = (typeof programData !== 'undefined' && programData && programData.milestones || [])
     .find(m => m.date >= TODAY && /cooper|route|test/i.test(m.label));
   if (upcoming) tile(daysBetween(TODAY, upcoming.date) + ' days', 'Next: ' + esc(upcoming.label), fmtDay(upcoming.date));
@@ -938,6 +967,55 @@ function renderFitness() {
     }
   });
 
+  // work-interval charts (one point per session)
+  function sessionChart(canvasId, kind) {
+    const list = S.filter(x => x.kind === kind);
+    if (!list.length) return null;
+    return new Chart(document.getElementById(canvasId), {
+      type: 'line',
+      data: {
+        labels: list.map(x => fmtDayY(x.date)),
+        datasets: [
+          { label: 'Work pace', data: list.map(x => x.pace), borderColor: '#4CAF50', backgroundColor: '#4CAF50', pointRadius: 5, tension: 0.2, yAxisID: 'y' },
+          { label: 'Work HR', data: list.map(x => x.hr), borderColor: '#FF9800', backgroundColor: '#FF9800', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 3, tension: 0.2, yAxisID: 'y2' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#ccc', boxWidth: 14 } },
+          tooltip: { callbacks: {
+            afterBody: items => { const x = list[items[0].dataIndex]; return [`${x.n} × ${fmtDur(x.work_s / x.n)}: ` + x.intervals.map(i => fmtPace(i.pace)).join(' · ') + ' /km', x.name]; },
+            label: ctx => ctx.datasetIndex === 0 ? ` ${fmtPace(ctx.raw)} /km` : ` HR ${ctx.raw}`
+          } }
+        },
+        scales: {
+          x: { grid: { display: false }, ticks: { color: '#aaa' } },
+          y: { reverse: true, grid: { color: '#1e1e1e' }, ticks: { color: '#aaa', callback: v => fmtPace(v) }, title: { display: true, text: 'min/km (faster ↑)', color: '#888' } },
+          y2: { position: 'right', grid: { display: false }, ticks: { color: '#FF9800' }, title: { display: true, text: 'bpm', color: '#FF9800' } }
+        }
+      }
+    });
+  }
+  thrChart = sessionChart('thrChart', 'threshold');
+  vo2Chart = sessionChart('vo2Chart', 'vo2max');
+
+  const srows = [...S].reverse().map(x => {
+    const ip = x.intervals.map(i => i.pace), drift = ip.length > 1 ? (ip[ip.length - 1] / ip[0] - 1) * 100 : null;
+    const net = x.intervals.reduce((a, i) => a + i.net_elev, 0);
+    return `<tr><td>${fmtDayY(x.date)}</td><td class="blk">${KIND[x.kind] || x.kind}</td><td>${x.n} × ${fmtDur(x.work_s / x.n)}</td>` +
+      `<td>${fmtPace(x.pace)} /km</td><td>${Math.round(x.hr)}</td>` +
+      `<td>${x.intervals.map(i => fmtPace(i.pace)).join(' · ')}</td>` +
+      `<td>${drift === null ? '–' : (drift > 0 ? '+' : '−') + Math.abs(drift).toFixed(1) + ' %'}</td>` +
+      `<td>${net > 0 ? '+' : '−'}${Math.abs(net).toFixed(0)} m</td><td class="note">${esc(x.name)}</td></tr>`;
+  });
+  document.getElementById('sessTable').innerHTML = S.length
+    ? '<thead><tr><th>Date</th><th class="blk">Kind</th><th>Work</th><th>Pace</th><th>HR</th><th>Interval paces</th><th>First → last</th><th>Net elev</th><th class="note">Session</th></tr></thead><tbody>' + srows.join('') + '</tbody>'
+    : '<tbody><tr><td class="blk">No quality sessions in interval-splits.csv yet.</td></tr></tbody>';
+  document.getElementById('sessLegend').textContent =
+    'Pace over the work intervals only (warm-up, recoveries and cool-down left out), compared at the heart-rate band the session is run in: threshold sessions at about Z4, VO2max sessions at about Z5. Compare sessions of the same kind with similar structure; a longer interval or a longer session also costs pace. ' +
+    'Raw pace, not grade-adjusted: the net elevation column shows whether a session was run uphill or downhill (about 1 % grade moves pace by several percent). The first interval starts with HR still rising. Warm-up state, weather, sleep and the day before are not in these numbers.';
+
   // table
   const NAMES = { cooper: 'Cooper 12 min', route: 'Fixed route', lthr: 'LTHR field test' };
   const result = t => {
@@ -966,7 +1044,7 @@ function showTab(name) {
   // charts created or resized while hidden need a nudge when they become visible
   if (name === 'history') [weeklyChart, rollingChart, purposeChart, modalityChart].forEach(c => c.resize());
   if (name === 'program') { if (!progRendered) renderProgram(); else [progMinChart, progDplusChart].forEach(c => c && c.resize()); }
-  if (name === 'fitness') { if (!fitRendered) renderFitness(); else [cooperChart, routeChart].forEach(c => c && c.resize()); }
+  if (name === 'fitness') { if (!fitRendered) renderFitness(); else [cooperChart, routeChart, thrChart, vo2Chart].forEach(c => c && c.resize()); }
   try { localStorage.setItem('dashTab', name); } catch (e) {}
 }
 function initialTab() {

@@ -7,7 +7,7 @@ Everything runs on the **NAS** (Synology, Docker). Interactive Claude Code sessi
 
 ## Athlete directory (ATHLETE_DIR)
 
-All personal files are read from and written to **`ATHLETE_DIR`** = `athletes/<id>/` (relative to this workspace root). Every bare filename in this file and in the skills (`athlete-profile.md`, `race-card.md`, `activity-cache.csv`, `events-log.md`, `memory.md`, `current-plan.md`, `training-program.md`, `race-day-guide.md`, `training-dashboard.html`, `aerobic-efficiency-splits.csv`, `hr-histograms.csv`, `test-results.csv`, `telegram-last-update.txt`, `arkisto/`) means `ATHLETE_DIR/<that file>`.
+All personal files are read from and written to **`ATHLETE_DIR`** = `athletes/<id>/` (relative to this workspace root). Every bare filename in this file and in the skills (`athlete-profile.md`, `race-card.md`, `activity-cache.csv`, `events-log.md`, `memory.md`, `current-plan.md`, `training-program.md`, `race-day-guide.md`, `training-dashboard.html`, `aerobic-efficiency-splits.csv`, `hr-histograms.csv`, `test-results.csv`, `interval-splits.csv`, `telegram-last-update.txt`, `arkisto/`) means `ATHLETE_DIR/<that file>`.
 
 **Resolve ATHLETE_DIR at the start of every workflow, in this order:**
 1. `$COACH_ATHLETE_DIR`, if set (used for headless/NAS runs and multi-athlete setups);
@@ -104,7 +104,7 @@ The cache must be current before any coaching analysis. **Always sync at the sta
 In all cases: do not wait for the user to ask, and do not skip the sync in favour of answering faster.
 
 ## Dashboard update rule
-After every activity cache sync (activity-cache-updater skill), first run the `aerobic-efficiency-updater` skill (fetches splits only for new standard-route tests; it is a no-op if there are none), then always run `python scripts/update-dashboard.py` from the workspace root (`python3` on Linux; add `--athlete-dir <ATHLETE_DIR>` when ATHLETE_DIR is not the only athlete). This regenerates `ATHLETE_DIR/training-dashboard.html` from the updated cache (History tab), from the `Program Config` block of `training-program.md` (Program tab; keep the block in sync when the program changes, see `training-program` skill) and from `test-results.csv` (Fitness tab). Tell the user to refresh the dashboard in their browser.
+After every activity cache sync (activity-cache-updater skill), first run the `aerobic-efficiency-updater` skill (fetches splits only for new standard-route tests; it is a no-op if there are none), then always run `python scripts/update-dashboard.py` from the workspace root (`python3` on Linux; add `--athlete-dir <ATHLETE_DIR>` when ATHLETE_DIR is not the only athlete). This regenerates `ATHLETE_DIR/training-dashboard.html` from the updated cache (History tab), from the `Program Config` block of `training-program.md` (Program tab; keep the block in sync when the program changes, see `training-program` skill) and from `test-results.csv` and `interval-splits.csv` (Fitness tab). Tell the user to refresh the dashboard in their browser.
 
 ## Garmin workout creation rules
 

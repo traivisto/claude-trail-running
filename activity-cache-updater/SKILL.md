@@ -127,11 +127,30 @@ change of zones never needs a re-fetch):
 If more than ~15 runs are listed (a long gap or first backfill), do the first 15 and tell the user how many
 remain instead of fetching them all in one sync. Swimming, strength, cycling and walking get no histogram.
 
+## Step 4d: Work intervals of structured quality sessions
+
+The dashboard's Fitness tab compares the pace of the **work intervals** of threshold and VO2max sessions at the
+held heart rate. The cache only has whole-activity averages (warm-up and cool-down included), so the work laps
+are stored separately in `ATHLETE_DIR/interval-splits.csv`:
+
+1. Candidates are new activities whose name starts with `[Coach]` and contains `VO2max` (kind `vo2max`) or
+   `Kynnys` / `Tempo` together with `Z4` (kind `threshold`), and whose `activity_id` is not yet in the file.
+   Hill repeats, speed-base strides, tests, walks and unstructured runs are not candidates. If there are none, stop.
+2. For each candidate call `get_activity_splits` with the **numeric** `activity_id`.
+3. Append one row per lap with `intensity_type` = `ACTIVE`, values copied unchanged (no rounding, no
+   arithmetic): `activity_id,date,kind,lap_number,distance_m,duration_s,avg_hr,elevation_gain_m,elevation_loss_m`
+   (`date` = ISO date of the activity, `avg_hr` = `avg_hr_bpm`). The watch splits an interval at every 1000 m, so one
+   interval is several consecutive laps; the script joins them (a recovery lap breaks the run of lap numbers).
+   If the response has no `ACTIVE` laps, the session was not structured: append nothing.
+4. Check: per session the `duration_s` of the rows should add up to the planned work time (e.g. 4 × 480 s).
+
+Not backfilled automatically: older sessions are added only when the athlete asks.
+
 ---
 
 ## Chat mode (Telegram)
 
-The Telegram chat run follows the same sync rule and all steps above (including 4b and 4c and the dashboard
+The Telegram chat run follows the same sync rule and all steps above (including 4b, 4c and 4d and the dashboard
 update); the shell commands it may use are `scripts/hr_histogram.py` and `scripts/update-dashboard.py`.
 Never stop half way (cache rows without histograms/dashboard are not picked up as new by the daily sync's
 frontier check, which is why the daily sync also runs `hr_histogram.py missing`). Chat and daily sync
