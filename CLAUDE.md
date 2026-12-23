@@ -7,7 +7,7 @@ Everything runs on the **NAS** (Synology, Docker). Interactive Claude Code sessi
 
 ## Athlete directory (ATHLETE_DIR)
 
-All personal files are read from and written to **`ATHLETE_DIR`** = `athletes/<id>/` (relative to this workspace root). Every bare filename in this file and in the skills (`athlete-profile.md`, `race-card.md`, `activity-cache.csv`, `events-log.md`, `memory.md`, `current-plan.md`, `training-program.md`, `race-day-guide.md`, `training-dashboard.html`, `aerobic-efficiency-splits.csv`, `hr-histograms.csv`, `telegram-last-update.txt`, `arkisto/`) means `ATHLETE_DIR/<that file>`.
+All personal files are read from and written to **`ATHLETE_DIR`** = `athletes/<id>/` (relative to this workspace root). Every bare filename in this file and in the skills (`athlete-profile.md`, `race-card.md`, `activity-cache.csv`, `events-log.md`, `memory.md`, `current-plan.md`, `training-program.md`, `race-day-guide.md`, `training-dashboard.html`, `aerobic-efficiency-splits.csv`, `hr-histograms.csv`, `test-results.csv`, `telegram-last-update.txt`, `arkisto/`) means `ATHLETE_DIR/<that file>`.
 
 **Resolve ATHLETE_DIR at the start of every workflow, in this order:**
 1. `$COACH_ATHLETE_DIR`, if set (used for headless/NAS runs and multi-athlete setups);
@@ -75,6 +75,8 @@ Two files, by scope:
 ## Events log scope
 `events-log.md` is the canonical store for any **date-bound event tied to this athlete** that isn't a training session — sickness, travel, alcohol, stress, lab/field tests, milestones, gear changes. When a relevant event surfaces in conversation (e.g. "tein LTHR-testin tänään", "lensin Berliiniin", "uudet kengät"), append it to events-log.md proactively, in the documented format. Permanent technical knowledge (API quirks, connector setup) stays in `docs/technical-notes.md`, athlete-specific lasting observations in `ATHLETE_DIR/memory.md`; one-off events go to `events-log.md`.
 
+**Test results also go to `test-results.csv`.** When a controlled test with a result is logged as a TEST event (Cooper, fixed-route, LTHR field test), append one row to `ATHLETE_DIR/test-results.csv` in the same step (columns and units in `scripts/fitness_dashboard.py`; for a fixed-route test the climb pace in s/km comes from `scripts/route_test.py`; for Cooper give the best estimate plus the plausible range and say how it was measured in `conditions`/`note`). The dashboard's Fitness tab reads only that file; the events-log line stays the full narrative.
+
 ## File reading rule — Cowork mount staleness
 **Legacy — does not apply on the NAS** (see "Where this runs"): all sessions there use a normal filesystem, where bash (`cat`, `grep`) and the Read tool see the same, fresh files. The rule below applies only if the workspace is ever opened in Cowork's Linux sandbox. Details in `docs/technical-notes.md`.
 
@@ -102,7 +104,7 @@ The cache must be current before any coaching analysis. **Always sync at the sta
 In all cases: do not wait for the user to ask, and do not skip the sync in favour of answering faster.
 
 ## Dashboard update rule
-After every activity cache sync (activity-cache-updater skill), first run the `aerobic-efficiency-updater` skill (fetches splits only for new standard-route tests; it is a no-op if there are none), then always run `python scripts/update-dashboard.py` from the workspace root (`python3` on Linux; add `--athlete-dir <ATHLETE_DIR>` when ATHLETE_DIR is not the only athlete). This regenerates `ATHLETE_DIR/training-dashboard.html` from the updated cache (History tab) and from the `Program Config` block of `training-program.md` (Program tab; keep the block in sync when the program changes, see `training-program` skill). Tell the user to refresh the dashboard in their browser.
+After every activity cache sync (activity-cache-updater skill), first run the `aerobic-efficiency-updater` skill (fetches splits only for new standard-route tests; it is a no-op if there are none), then always run `python scripts/update-dashboard.py` from the workspace root (`python3` on Linux; add `--athlete-dir <ATHLETE_DIR>` when ATHLETE_DIR is not the only athlete). This regenerates `ATHLETE_DIR/training-dashboard.html` from the updated cache (History tab), from the `Program Config` block of `training-program.md` (Program tab; keep the block in sync when the program changes, see `training-program` skill) and from `test-results.csv` (Fitness tab). Tell the user to refresh the dashboard in their browser.
 
 ## Garmin workout creation rules
 

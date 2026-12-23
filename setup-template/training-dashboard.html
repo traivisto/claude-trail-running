@@ -112,6 +112,7 @@
   <nav class="tabs" role="tablist">
     <button class="tab" role="tab" data-tab="history">History</button>
     <button class="tab" role="tab" data-tab="program">Program</button>
+    <button class="tab" role="tab" data-tab="fitness">Fitness</button>
   </nav>
 </div>
 
@@ -261,6 +262,32 @@
   </div>
 </main>
 
+<!-- TAB: FITNESS -->
+<main id="tab-fitness" class="tabpanel" hidden>
+  <div class="section" id="fitEmpty" hidden>
+    <h2>Fitness tests</h2>
+    <p class="placeholder">No tests found. Add one row per controlled test (Cooper, fixed-route, LTHR) to <code>test-results.csv</code> in the athlete folder (see <code>setup-template/test-results.csv</code>) and run <code>update-dashboard.py</code>.</p>
+  </div>
+  <div id="fitBody" hidden>
+    <div class="stats" id="fitStats"></div>
+    <div class="row2">
+      <div class="section">
+        <h2>Cooper 12 min <small style="font-weight:normal;color:#666">distance (m); bar = plausible range, dot = best estimate</small></h2>
+        <div style="position:relative;height:220px"><canvas id="cooperChart"></canvas></div>
+      </div>
+      <div class="section">
+        <h2>Fixed route, climb part <small style="font-weight:normal;color:#666">pace per km, faster is higher; dashed = HR</small></h2>
+        <div style="position:relative;height:220px"><canvas id="routeChart"></canvas></div>
+      </div>
+    </div>
+    <div class="section">
+      <h2>All tests <small style="font-weight:normal;color:#666">newest first</small></h2>
+      <div class="pgrid-wrap"><table class="pgrid" id="fitTable"></table></div>
+      <p class="legend" id="fitLegend"></p>
+    </div>
+  </div>
+</main>
+
 <footer>No data yet · Run update-dashboard.py after building your activity cache</footer>
 
 <script>
@@ -299,6 +326,8 @@ const modData = {
 const calData = [];
 const allActivities = [];
 const programData = null;
+
+const testData = null;
 
 const TODAY = '2026-05-15';
 
@@ -814,8 +843,119 @@ function renderProgram() {
     return `<div style="color:${past ? '#555' : '#ccc'}">${fmtDay(m.date)}${m.date.slice(0, 4)} &nbsp;${esc(m.label)}${past ? '' : ' <span style="color:#666">· in ' + daysBetween(TODAY, m.date) + ' days</span>'}</div>`;
   }).join('') || 'No milestones in Program Config.';
 }
+// ═══════════════════════════════════════════════════════
+// FITNESS TAB  (data: testData, from test-results.csv; only controlled tests, no easy-run metrics)
+// ═══════════════════════════════════════════════════════
+let fitRendered = false, cooperChart = null, routeChart = null;
+function fmtPace(sPerKm) { const s = Math.round(sPerKm); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function fmtDayY(iso) { return fmtDay(iso) + iso.slice(2, 4); }
+
+function renderFitness() {
+  fitRendered = true;
+  const T = (typeof testData !== 'undefined' && testData) ? testData : null;
+  document.getElementById('fitEmpty').hidden = !!T;
+  document.getElementById('fitBody').hidden = !T;
+  if (!T) return;
+  const cooper = T.filter(t => t.test === 'cooper'), route = T.filter(t => t.test === 'route');
+  const firstRoute = route[0];
+  const pctVsFirst = t => firstRoute && t !== firstRoute ? (t.primary / firstRoute.primary - 1) * 100 : null;
+
+  // tiles
+  const tiles = [];
+  const tile = (val, lbl, sub) => tiles.push(`<div class="stat"><div class="val">${val}</div><div class="lbl">${lbl}</div>${sub ? `<div class="sub2">${sub}</div>` : ''}</div>`);
+  if (cooper.length) {
+    const c = cooper[cooper.length - 1];
+    tile((c.low ? '~' : '') + Math.round(c.primary) + ' m', 'Cooper · ' + fmtDayY(c.date), (c.low && c.high ? `range ${Math.round(c.low)}–${Math.round(c.high)} · ` : '') + (c.hr_avg ? `HR ${c.hr_avg}` : ''));
+  }
+  if (route.length) {
+    const r = route[route.length - 1], p = pctVsFirst(r);
+    tile(fmtPace(r.primary) + ' /km', 'Route climb · ' + fmtDayY(r.date),
+      (p !== null ? `${Math.abs(p).toFixed(1)} % ${p > 0 ? 'slower' : 'faster'} than ${fmtDayY(firstRoute.date)} · ` : '') + (r.hr_avg ? `HR ${r.hr_avg}` : ''));
+  }
+  const upcoming = (typeof programData !== 'undefined' && programData && programData.milestones || [])
+    .find(m => m.date >= TODAY && /cooper|route|test/i.test(m.label));
+  if (upcoming) tile(daysBetween(TODAY, upcoming.date) + ' days', 'Next: ' + esc(upcoming.label), fmtDay(upcoming.date));
+  document.getElementById('fitStats').innerHTML = tiles.join('');
+
+  // Cooper chart: range bar + best-estimate dot (+ the planned test as an empty slot)
+  const cLabels = cooper.map(c => fmtDayY(c.date)), cRange = cooper.map(c => c.low && c.high ? [c.low, c.high] : [c.primary, c.primary]);
+  const cBest = cooper.map(c => c.primary);
+  if (upcoming && /cooper/i.test(upcoming.label)) { cLabels.push(fmtDay(upcoming.date) + upcoming.date.slice(2, 4) + ' planned'); cRange.push(null); cBest.push(null); }
+  const lowest = Math.min(...cooper.map(c => c.low || c.primary)), highest = Math.max(...cooper.map(c => c.high || c.primary));
+  cooperChart = new Chart(document.getElementById('cooperChart'), {
+    type: 'bar',
+    data: {
+      labels: cLabels,
+      datasets: [
+        { label: 'Range', data: cRange, backgroundColor: 'rgba(33,150,243,0.35)', borderWidth: 0, barPercentage: 0.5, order: 2 },
+        { type: 'line', label: 'Best estimate', data: cBest, showLine: false, pointRadius: 6, pointBackgroundColor: '#2196F3', pointBorderColor: '#0f1117', order: 1 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          filter: item => item.datasetIndex === 1,
+          callbacks: {
+            label: ctx => { const c = cooper[ctx.dataIndex]; if (!c) return ''; return [` ${Math.round(c.primary)} m` + (c.low && c.high ? ` (${Math.round(c.low)}–${Math.round(c.high)})` : ''), c.hr_avg ? ` HR ${c.hr_avg} avg${c.hr_max ? ' / ' + c.hr_max + ' max' : ''}` : '', c.conditions ? ' ' + c.conditions : ''].filter(Boolean); }
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#aaa' } },
+        y: { suggestedMin: Math.floor((lowest - 100) / 100) * 100, suggestedMax: Math.ceil((highest + 100) / 100) * 100, grid: { color: '#1e1e1e' }, ticks: { color: '#aaa' }, title: { display: true, text: 'm in 12 min', color: '#888' } }
+      }
+    }
+  });
+
+  // Route chart: climb pace (reversed axis so faster = higher) and climb HR
+  routeChart = new Chart(document.getElementById('routeChart'), {
+    type: 'line',
+    data: {
+      labels: route.map(r => fmtDayY(r.date)),
+      datasets: [
+        { label: 'Climb pace', data: route.map(r => r.primary), borderColor: '#4CAF50', backgroundColor: '#4CAF50', pointRadius: 5, tension: 0.2, yAxisID: 'y' },
+        { label: 'Climb HR', data: route.map(r => r.hr_avg), borderColor: '#FF9800', backgroundColor: '#FF9800', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 3, tension: 0.2, yAxisID: 'y2' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#ccc', boxWidth: 14 } },
+        tooltip: {
+          callbacks: {
+            afterBody: items => { const r = route[items[0].dataIndex]; return [r.conditions, r.note].filter(Boolean).map(t => t.length > 80 ? t.slice(0, 80) + '…' : t); },
+            label: ctx => ctx.datasetIndex === 0 ? ` ${fmtPace(ctx.raw)} /km (${Math.round(ctx.raw)} s/km)` : ` HR ${ctx.raw} bpm`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#aaa' } },
+        y: { reverse: true, grid: { color: '#1e1e1e' }, ticks: { color: '#aaa', callback: v => fmtPace(v) }, title: { display: true, text: 'min/km (faster ↑)', color: '#888' } },
+        y2: { position: 'right', grid: { display: false }, ticks: { color: '#FF9800' }, suggestedMin: 125, suggestedMax: 150, title: { display: true, text: 'bpm', color: '#FF9800' } }
+      }
+    }
+  });
+
+  // table
+  const NAMES = { cooper: 'Cooper 12 min', route: 'Fixed route', lthr: 'LTHR field test' };
+  const result = t => {
+    if (t.test === 'cooper') return Math.round(t.primary) + ' m' + (t.low && t.high ? ` <span style="color:#666">(${Math.round(t.low)}–${Math.round(t.high)})</span>` : '');
+    if (t.test === 'route') { const p = pctVsFirst(t); return fmtPace(t.primary) + ' /km' + (p !== null ? ` <span style="color:#666">${p > 0 ? '+' : '−'}${Math.abs(p).toFixed(1)} % vs ${fmtDay(firstRoute.date)}</span>` : ''); }
+    return 'LTHR ' + t.primary;
+  };
+  const rows = [...T].reverse().map(t => `<tr><td>${fmtDayY(t.date)}</td><td class="blk">${NAMES[t.test]}</td><td>${result(t)}</td>` +
+    `<td>${t.hr_avg ? t.hr_avg + (t.hr_max ? ' / ' + t.hr_max : '') : (t.hr_max ? '– / ' + t.hr_max : '–')}</td><td>${t.weight ? t.weight + ' kg' : '–'}</td>` +
+    `<td class="blk" style="white-space:normal">${esc(t.conditions)}</td><td class="note">${esc(t.note)}</td></tr>`);
+  document.getElementById('fitTable').innerHTML = '<thead><tr><th>Date</th><th class="blk">Test</th><th>Result</th><th>HR avg / max</th><th>Weight</th><th class="blk">Conditions</th><th class="note">Note</th></tr></thead><tbody>' + rows.join('') + '</tbody>';
+  document.getElementById('fitLegend').textContent =
+    'Only controlled tests are shown: ordinary easy runs say too little about fitness (weather, sleep, route and the day before all move them). Fixed-route: climb part = the first 1000 m of each of the 6 loops at held heart rate, so a faster pace at the same HR is better aerobic economy; a single point can shift a few percent from weather, surface, sleep and recent strength or hill work, so read the trend, not one result. ' +
+    'Cooper results are only comparable on the same venue and measuring method (outdoor GPS vs indoor lap count are not).';
+}
+
 // ── Tabs ───────────────────────────────
-const TABS = ['history', 'program'];
+const TABS = ['history', 'program', 'fitness'];
 const DEFAULT_TAB = 'history';
 function showTab(name) {
   if (!TABS.includes(name)) name = DEFAULT_TAB;
@@ -826,6 +966,7 @@ function showTab(name) {
   // charts created or resized while hidden need a nudge when they become visible
   if (name === 'history') [weeklyChart, rollingChart, purposeChart, modalityChart].forEach(c => c.resize());
   if (name === 'program') { if (!progRendered) renderProgram(); else [progMinChart, progDplusChart].forEach(c => c && c.resize()); }
+  if (name === 'fitness') { if (!fitRendered) renderFitness(); else [cooperChart, routeChart].forEach(c => c && c.resize()); }
   try { localStorage.setItem('dashTab', name); } catch (e) {}
 }
 function initialTab() {
