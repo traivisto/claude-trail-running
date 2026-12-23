@@ -41,7 +41,7 @@ Each skill lives in its own subfolder as `skill-name/SKILL.md`. Before starting 
 |------|----------|
 | `daily-readiness/SKILL.md` | User asks about today's condition, readiness to train, how recovered they are ("how am I today?", "should I rest?", "what should I do today?") |
 | `activity-cache-updater/SKILL.md` | Cache needs syncing with latest Garmin data (also triggered automatically by other skills) |
-| `aerobic-efficiency-updater/SKILL.md` | Splits cache (`aerobic-efficiency-splits.csv`) for the dashboard's aerobic efficiency chart needs syncing — runs automatically after every activity-cache sync |
+| `aerobic-efficiency-updater/SKILL.md` | Splits cache (`aerobic-efficiency-splits.csv`) for standard-route tests (`route_test.py`) needs syncing — runs automatically after every activity-cache sync, no-op unless a new test exists |
 | `coach-monthly-summary/SKILL.md` | User asks for a monthly training summary or multi-month comparison |
 | `garmin-activity-tagger/SKILL.md` | Classifying or tagging a specific activity by type/purpose |
 | `program-health-check/SKILL.md` | User asks if training is on track, program audit, phase progress ("is my program on track?", "program status") |
@@ -102,7 +102,7 @@ The cache must be current before any coaching analysis. **Always sync at the sta
 In all cases: do not wait for the user to ask, and do not skip the sync in favour of answering faster.
 
 ## Dashboard update rule
-After every activity cache sync (activity-cache-updater skill), first run the `aerobic-efficiency-updater` skill (fetches splits for new qualifying road runs; it is a no-op if there are none), then always run `python scripts/update-dashboard.py` from the workspace root (`python3` on Linux; add `--athlete-dir <ATHLETE_DIR>` when ATHLETE_DIR is not the only athlete). This regenerates `ATHLETE_DIR/training-dashboard.html` from the updated cache. Tell the user to refresh the dashboard in their browser.
+After every activity cache sync (activity-cache-updater skill), first run the `aerobic-efficiency-updater` skill (fetches splits only for new standard-route tests; it is a no-op if there are none), then always run `python scripts/update-dashboard.py` from the workspace root (`python3` on Linux; add `--athlete-dir <ATHLETE_DIR>` when ATHLETE_DIR is not the only athlete). This regenerates `ATHLETE_DIR/training-dashboard.html` from the updated cache. Tell the user to refresh the dashboard in their browser.
 
 ## Garmin workout creation rules
 

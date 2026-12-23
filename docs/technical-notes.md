@@ -49,7 +49,7 @@ Full steps in `deploy/nas/README.md`. In short:
   `coach-edit` (SSH sessions, code writable), `coach-telegram` (always-on bot). Which athlete they serve is
   `COACH_ATHLETE_ID` in `.env` next to compose.yaml; nothing in the code names an athlete.
 - **Scheduling** is DSM Task Scheduler, not cron in the container: `run-daily-sync.sh [athlete-id]` (cache
-  sync, aerobic-efficiency splits, dashboard).
+  sync, standard-route test splits, dashboard).
 - **Updating**: `update-coach.sh` does a fast-forward `git pull` of `app/` from GitHub inside `coach-edit`,
   copies changed deploy files to the NAS folder, rebuilds/recreates what changed and smoke-tests. Git
   authenticates with an SSH **deploy key** in the container home (`~/.ssh/deploy_key`, selected by

@@ -1,15 +1,17 @@
 ---
 name: aerobic-efficiency-updater
 description: >
-  Fetches split-level data for qualifying road running activities and appends
-  them to aerobic-efficiency-splits.csv. Use after updating activity-cache.csv,
-  or whenever the aerobic efficiency chart needs refreshing. Never re-fetches
-  activities already in the splits cache.
+  Fetches split-level data for standard-route aerobic efficiency tests
+  ("Vakioreittitesti" / "tehokkuustesti") and appends them to
+  aerobic-efficiency-splits.csv for scripts/route_test.py. Use after updating
+  activity-cache.csv. Never re-fetches activities already in the splits cache.
+  (Ordinary road runs are no longer fetched: the dashboard's aerobic efficiency
+  chart was removed 23.12.2026, too noisy to interpret.)
 ---
 
 # Aerobic Efficiency Updater
 
-Fetch Garmin splits for qualifying road running activities not yet in the
+Fetch Garmin splits for standard-route aerobic efficiency tests not yet in the
 splits cache, and append them to `aerobic-efficiency-splits.csv`.
 
 ---
@@ -22,15 +24,10 @@ Resolve **ATHLETE_DIR** as defined in `CLAUDE.md` → "Athlete directory": `$COA
 
 ## Step 1: Find qualifying activities not yet cached
 
-Read `ATHLETE_DIR/activity-cache.csv` and filter for:
-- `modality` == `Road running`
-- `hill` == `False`
-- `technical_terrain` == `False`
-- `distance_km` >= 5.0
+Read `ATHLETE_DIR/activity-cache.csv` and filter for activities, **regardless of modality, hill flag and distance**, whose `name` contains "Vakioreittitesti" or "tehokkuustesti" (case-insensitive). These are the standard-route aerobic efficiency tests (often recorded as trail running); their splits feed `scripts/route_test.py` (climb-part analysis). Ordinary road runs are **not** fetched (the old dashboard chart that used them was removed 23.12.2026; existing rows in the splits cache stay).
 
 Read `ATHLETE_DIR/aerobic-efficiency-splits.csv` and collect all unique `activity_id` values already present.
 
-Also qualifying, **regardless of modality, hill flag and distance**: activities whose `name` contains "Vakioreittitesti" or "tehokkuustesti" (case-insensitive). These are the standard-route aerobic efficiency tests (often recorded as trail running); their splits feed `scripts/route_test.py` (climb-part analysis), not the dashboard chart.
 After analysing such a test with `scripts/route_test.py <id>`: if it does not find 6 loops (lap button pressed wrongly or not at all), fetch `get_activity_fit_data` with `include_records=true` (saved to a file, never read into context) and run `python3 scripts/route_test.py --fit <saved file>`; it rebuilds the loops from the GPS track (start point saved in `ATHLETE_DIR/route-test-start.txt`).
 
 Subtract: qualifying activities whose `activity_id` is NOT in the splits cache are the **targets**.

@@ -20,7 +20,7 @@ only the first unbroken run of matching pairs is used.
     python3 scripts/route_test.py --fit <fit-data.json> [--start LAT,LON] [--min-hr 134]
     python3 scripts/route_test.py --compare LABEL=<fit-data.json>[=NOTE] [LABEL=... ...]
 
-The splits cache is filled by the aerobic-efficiency-updater skill (qualifying road runs). A test that
+The splits cache is filled by the aerobic-efficiency-updater skill (standard-route tests). A test that
 is not in it needs its splits added first.
 
 GPS mode (--fit): use when the lap button was pressed wrongly or not at all (the lap-based mode then

@@ -149,7 +149,7 @@ What goes to Garmin: running sessions + strength training, as `[Coach]`-prefixed
 | `training-plan` | Creates a training plan, saves as draft, pushes to Garmin on approval | Whenever you want a plan for the next X days |
 | `daily-readiness` | Recovery + readiness assessment with coaching recommendation | Every morning |
 | `activity-cache-updater` | Syncs new Garmin activities to local cache | Runs automatically when cache is stale; or ask "update my activity cache" |
-| `aerobic-efficiency-updater` | Fetches Garmin splits for new qualifying road runs into `aerobic-efficiency-splits.csv` for the dashboard's aerobic efficiency chart | Runs automatically after every cache sync; no action needed |
+| `aerobic-efficiency-updater` | Fetches Garmin splits for new standard-route tests into `aerobic-efficiency-splits.csv` (used by `route_test.py`) | Runs automatically after every cache sync; no action needed |
 | `coach-monthly-summary` | Training volume, intensity, patterns for a given month | Monthly reviews, multi-month trend |
 | `garmin-activity-tagger` | Classifies a single activity (purpose, modality, terrain) | When you want to understand what a specific session was |
 | `training-program` | Creates, revises or reviews the multi-week training program (`training-program.md`): goals, blocks, volume targets, tests, checkpoint | When starting a program or when it needs revising; not for week plans or status reports |

@@ -108,7 +108,7 @@ rpe, feel
 
 ## Step 4b: Update the aerobic efficiency splits cache
 
-After appending rows, run **`aerobic-efficiency-updater/SKILL.md`**. It finds new qualifying road runs (Road running, not hill, not technical, ≥ 5 km) that are missing from `aerobic-efficiency-splits.csv`, fetches their splits and runs `scripts/update-dashboard.py`. If nothing qualifies it stops immediately. Skipping this step leaves the dashboard's aerobic efficiency chart stale.
+After appending rows, run **`aerobic-efficiency-updater/SKILL.md`**. It finds new standard-route tests (name contains "Vakioreittitesti" / "tehokkuustesti") that are missing from `aerobic-efficiency-splits.csv` and fetches their splits for `scripts/route_test.py`. If none exist it stops immediately (the usual case). Ordinary road runs are no longer fetched.
 
 ## Step 4c: HR histograms for new runs
 
